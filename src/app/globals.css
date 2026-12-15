@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --c-canvas: 248 250 252;
+    --c-line: 226 232 240;
+    --c-ink: 15 23 42;
+    --c-ink-soft: 51 65 85;
+    --c-ink-muted: 100 116 139;
+    --c-ink-faint: 148 163 184;
+    --c-brand: 30 64 175;
+    --c-brand-50: 239 244 255;
+    --c-brand-100: 219 229 254;
+    --c-brand-700: 26 55 148;
+    --c-brand-800: 23 46 122;
+    --c-paid: 5 150 105;
+    --c-paid-50: 236 253 245;
+    --c-paid-100: 209 250 229;
+    --c-paid-700: 4 120 87;
+    --c-overdue: 220 38 38;
+    --c-overdue-50: 254 242 242;
+    --c-overdue-100: 254 226 226;
+    --c-overdue-700: 185 28 28;
+    --c-due: 180 83 9;
+    --c-due-50: 255 251 235;
+    --c-due-100: 254 243 199;
+  }
+  /* Dark glass workspace (dashboards). Set on <body> so Radix portals inherit it. */
+  .theme-glass {
+    --c-canvas: 8 15 30;
+    --c-line: 44 58 82;
+    --c-ink: 241 245 249;
+    --c-ink-soft: 203 213 225;
+    --c-ink-muted: 148 163 184;
+    --c-ink-faint: 110 126 150;
+    --c-brand: 59 130 246;
+    --c-brand-50: 23 37 84;
+    --c-brand-100: 37 64 140;
+    --c-brand-700: 37 99 235;
+    --c-brand-800: 191 219 254;
+    --c-paid: 52 211 153;
+    --c-paid-50: 6 48 38;
+    --c-paid-100: 10 92 68;
+    --c-paid-700: 110 231 183;
+    --c-overdue: 248 113 113;
+    --c-overdue-50: 69 16 16;
+    --c-overdue-100: 127 29 29;
+    --c-overdue-700: 252 165 165;
+    --c-due: 251 191 36;
+    --c-due-50: 66 38 8;
+    --c-due-100: 120 63 15;
+    color-scheme: dark;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-canvas text-ink antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    @apply bg-brand-100 text-brand-800;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-brand/40 ring-offset-1 ring-offset-white;
+  }
+}
+
+@layer utilities {
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ---------- Glass surfaces for the dark workspace ---------- */
+.theme-glass {
+  background: #070d1a;
+}
+.theme-glass .bg-white {
+  background-color: rgba(15, 23, 42, 0.58);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+.theme-glass .bg-white .bg-white {
+  background-color: rgba(30, 41, 59, 0.55);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.theme-glass [role="dialog"].bg-white,
+.theme-glass [role="dialog"] .bg-white {
+  background-color: rgba(15, 23, 42, 0.96);
+}
+.theme-glass .border-line,
+.theme-glass .divide-line > * + *,
+.theme-glass .ring-line {
+  border-color: rgba(255, 255, 255, 0.1);
+  --tw-ring-color: rgba(255, 255, 255, 0.1);
+}
+.theme-glass .bg-line {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.theme-glass .bg-slate-50,
+.theme-glass .bg-slate-50\/60,
+.theme-glass .bg-slate-50\/70,
+.theme-glass .hover\:bg-slate-50:hover,
+.theme-glass .hover\:bg-slate-50\/60:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+.theme-glass .bg-slate-100,
+.theme-glass .hover\:bg-slate-100:hover,
+.theme-glass .hover\:bg-slate-200:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+.theme-glass .bg-slate-200,
+.theme-glass .bg-slate-300 {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+.theme-glass .border-slate-300 {
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.theme-glass .shadow-card {
+  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+}
+.theme-glass select option {
+  background: #0f172a;
+  color: #e2e8f0;
+}
+.theme-glass input::placeholder,
+.theme-glass textarea::placeholder {
+  color: rgba(148, 163, 184, 0.7);
+}
+.theme-glass .recharts-cartesian-grid line {
+  stroke: rgba(255, 255, 255, 0.08);
+}
