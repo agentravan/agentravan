@@ -122,10 +122,10 @@ export function LoginCard({ onSuccess, onRequestAccess }: { onSuccess: (home: st
 
   return (
     <div className="relative w-full rounded-2xl border border-[#F3E3B5]/55 bg-[rgba(120,108,88,0.34)] px-5 pb-4 pt-5 text-white shadow-[0_24px_60px_-18px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.35)] [backdrop-filter:blur(16px)_saturate(140%)] [-webkit-backdrop-filter:blur(16px)_saturate(140%)] max-sm:px-4 max-sm:pt-4">
-      <div className="mb-4 flex flex-col items-center text-center max-sm:mb-3">
-        <SchoolCrest className="h-[62px] w-[62px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] max-sm:h-[52px] max-sm:w-[52px]" />
-        <p className="mt-2 text-[16px] font-bold uppercase leading-tight tracking-wide [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] max-sm:text-[15px]">{SCHOOL.name}</p>
-        <p className="mt-1.5 text-[15px] font-bold uppercase tracking-wide [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] max-sm:text-[14px]">Student &amp; Staff Login</p>
+      <div className="mb-4 flex flex-col items-center text-center max-sm:mb-2.5">
+        <SchoolCrest className="h-[62px] w-[62px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] max-sm:h-[46px] max-sm:w-[46px]" />
+        <p className="mt-2 text-[16px] font-bold uppercase leading-tight tracking-wide [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] max-sm:text-[13.5px]">{SCHOOL.name}</p>
+        <p className="mt-1.5 text-[15px] font-bold uppercase tracking-wide [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] max-sm:mt-1 max-sm:text-[13px]">Student &amp; Staff Login</p>
         <p className="mt-1 flex items-center gap-1 text-[12.5px] text-white/90">
           <Lock className="size-3.5" /> Login to Enter Campus
         </p>

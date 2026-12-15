@@ -187,21 +187,35 @@
   width: min(372px, 92vw);
   translate: -50% 0;
 }
+.vf-ground { display: none; }
 @media (orientation: portrait) {
+  /*
+   * Phones: the arch, both open gates and the lintel stay in view at the top
+   * (stage height capped at 120vw), the clock gets a slim band above it, and
+   * the courtyard paving continues down to the bottom edge (an enlarged crop
+   * of the photo's foreground), so the scene stays full-bleed.
+   */
   .vf-fill { display: block; }
-  /* Whole arch (design x 196–1148) spans the screen width, under the clock. */
+  .vf-stage, .vf-card, .vf-ground {
+    --gate-band: 62px;
+    --gate-h: min(calc(100svh - var(--gate-band)), 120vw);
+  }
   .vf-stage {
-    left: calc(-100vw * var(--arch-ratio) * var(--arch-left));
-    top: 92px;
-    width: calc(100vw * var(--arch-ratio));
-    transform: none;
+    top: var(--gate-band);
+    width: calc(var(--gate-h) * 1344 / 756);
+  }
+  .vf-ground {
+    display: block;
+    position: absolute;
+    inset-inline: 0;
+    top: calc(var(--gate-band) + var(--gate-h) - 48px);
+    bottom: 0;
+    background: url("/gate/campus-gate.jpg") center bottom / calc(var(--gate-h) * 1344 / 756 * 3.5) auto no-repeat;
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 48px);
+    mask-image: linear-gradient(to bottom, transparent, #000 48px);
   }
   .vf-card {
-    position: relative;
-    left: auto;
-    top: auto;
-    translate: none;
-    margin: calc(96px + 100vw * var(--arch-ratio, 1.4118) * 0.5625) auto 20px;
-    width: min(372px, 92vw);
+    top: min(calc(var(--gate-band) + var(--gate-h) * 0.47), calc(100svh - 392px));
+    width: min(340px, 90vw);
   }
 }

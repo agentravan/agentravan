@@ -56,7 +56,7 @@ export default function CampusGatePage() {
   const entering = stage !== "idle";
 
   return (
-    <main className="relative min-h-[100svh] w-full overflow-x-hidden bg-[#C9B79A] landscape:h-[100svh] landscape:overflow-hidden">
+    <main className="relative h-[100svh] min-h-[560px] w-full overflow-hidden bg-[#C9B79A]">
       <PhotoGate entering={entering} instant={false} schoolName={SCHOOL.name} />
 
       {/* Live status, top right */}

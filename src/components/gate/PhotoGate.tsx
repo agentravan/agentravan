@@ -46,6 +46,9 @@ export function PhotoGate({
         <img src={SRC} alt="" draggable={false} className="h-full w-full scale-125 select-none object-cover blur-2xl brightness-90" />
       </div>
 
+      {/* Phones: foreground paving below the framed arch */}
+      <div className="vf-ground" style={{ transform: entering ? "scale(1.45)" : "scale(1)", transformOrigin: "50% 0%", opacity: entering ? 0 : 1, transition: t("transform 1150ms cubic-bezier(0.55, 0, 0.2, 1), opacity 600ms ease") }} aria-hidden />
+
       <div
         className="vf-stage absolute"
         style={{ ["--arch-ratio" as string]: IMG.w / (ARCH.right - ARCH.left), ["--arch-left" as string]: ARCH.left / IMG.w }}
@@ -70,6 +73,9 @@ export function PhotoGate({
             fetchPriority="high"
           />
 
+          {/* Phones: soften the top edge into the clock band */}
+          <div className="vf-fill pointer-events-none absolute inset-x-0 top-0 h-[6%] bg-gradient-to-b from-[#B9A58A]/70 to-transparent" aria-hidden />
+
           {/* School name engraved on the arch lintel */}
           <div
             className="absolute flex items-center justify-center text-center"
@@ -79,7 +85,7 @@ export function PhotoGate({
               className="w-full truncate font-bold uppercase"
               style={{
                 fontFamily: '"Trajan Pro", "Cinzel", Georgia, "Times New Roman", serif',
-                fontSize: "min(3.5cqh, 1.62cqw)",
+                fontSize: "min(3.5cqh, 1.62cqw, 3.3vw)",
                 letterSpacing: "0.04em",
                 lineHeight: 1,
                 color: "transparent",
