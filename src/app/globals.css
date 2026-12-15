@@ -163,3 +163,45 @@
 .theme-glass .recharts-cartesian-grid line {
   stroke: rgba(255, 255, 255, 0.08);
 }
+
+/* ---------- Campus gate framing (see components/gate/PhotoGate.tsx) ---------- */
+.vf-fill { display: none; }
+/* --gate-h: stage height. On wide, short screens crop mostly from the bottom so the lintel stays visible. */
+.vf-stage, .vf-card {
+  --gate-h: max(100svh, 56.25vw);
+  --gate-top: calc(-1 * min((var(--gate-h) - 100svh) / 2, var(--gate-h) * 0.02));
+}
+.vf-stage {
+  left: 50%;
+  top: var(--gate-top);
+  width: max(100%, calc(100svh * 1344 / 756));
+  aspect-ratio: 1344 / 756;
+  transform: translateX(-50%);
+}
+/* Login card over the gateway: design y 292 sits 86/756 of the stage height above centre. */
+.vf-card {
+  position: absolute;
+  left: 50%;
+  /* Over the gateway, but never past the bottom edge on short screens. */
+  top: min(calc(var(--gate-top) + var(--gate-h) * 0.3862), calc(100svh - 412px));
+  width: min(372px, 92vw);
+  translate: -50% 0;
+}
+@media (orientation: portrait) {
+  .vf-fill { display: block; }
+  /* Whole arch (design x 196–1148) spans the screen width, under the clock. */
+  .vf-stage {
+    left: calc(-100vw * var(--arch-ratio) * var(--arch-left));
+    top: 92px;
+    width: calc(100vw * var(--arch-ratio));
+    transform: none;
+  }
+  .vf-card {
+    position: relative;
+    left: auto;
+    top: auto;
+    translate: none;
+    margin: calc(96px + 100vw * var(--arch-ratio, 1.4118) * 0.5625) auto 20px;
+    width: min(372px, 92vw);
+  }
+}

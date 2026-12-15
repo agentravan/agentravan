@@ -9,7 +9,7 @@ Read it before you change anything. The **Rules for future edits** in section 9 
 
 VidyaFlow is a SaaS app for Indian K-12 private schools, built with Next.js 14 (App Router), TypeScript and Tailwind. It covers:
 
-- **Campus gate (`/`)**: the sign-in screen. It shows a date-aware greeting and the festival theme or the Thought of the Day. It holds **Login** and **New Registration**.
+- **Campus gate (`/`)**: the sign-in screen: a photo of the open campus arch with a frosted-glass login card. It also links to **New Registration** and first-time activation.
 - **Super Admin (`/dashboard/superadmin`)**: user accounts, the parent registration queue, the audit log and the security policy.
 - **Trustee / Principal (`/dashboard/trustee`)**: fee KPIs, the defaulter heatmap, the safety pulse, private expense control and the registration queue.
 - **School Admin / Accountant (`/dashboard/admin`)**: Fee Autopilot (WhatsApp + UPI), CSV import, receipts, Tally XML, the DPDP consent register, circulars, parent access and gate settings.
@@ -60,7 +60,7 @@ src/
     token.ts                   HMAC-SHA256 signed tokens (Web Crypto)
     rbac.ts                    roles, panel access map, approver slots
     passwordPolicy.ts
-  components/gate/             PhotoGate (photo + 3D iron doors), LoginCard, RegistrationDrawer,
+  components/gate/             PhotoGate (photo scene + walk-in zoom), LoginCard, RegistrationDrawer,
                                LiveClock, ConnectingOverlay, FestivalSimulator, GreetingPanel
   components/{admin,parent,landing,shared,ui}
   data/calendarEngine.ts       festivals, jayantis, national days, Gita/Ramayan thoughts
@@ -75,23 +75,20 @@ scripts/hash-password.mjs      generates SUPERADMIN_PASSWORD_HASH
 
 ### 3.1 Gate (`components/gate/PhotoGate.tsx`, `app/page.tsx`)
 
-- **Scene:** one photo, `public/gate/campus-gate.jpg` (1344 × 756), shows the brick arch with the gates standing open. The baked-in title, clock and card area of the source image were removed (inpainted), so the HTML overlays can sit there.
-- **Stage:** the photo sits in a stage scaled like `object-fit: cover` (`width: max(100%, 100svh × 16/9)`). Every overlay is placed in photo pixels with `at.x()` / `at.y()` and `OPENING`. On phones the arch stays centred and the side walls are cropped.
-- **Doors:** two closed wrought-iron doors are drawn as SVG over the opening, with frosted glass behind the bars (it hides the photo's open gates). Opening swings them back in 3D (`rotateY ±80°`) and fades them, so they hand over to the open gates in the photo.
-- **Overlays:** the school name is engraved in gold on the arch band; the greeting / festival plaque sits under the arch; the glass login card sits in the gateway; the glass live clock sits top right; a marigold (or tricolour) toran hangs on festival days.
-- **Motion:** only `transform` and `opacity` animate. `prefers-reduced-motion` and "Skip gate animation on this device" start the gate open and skip the transition.
-- **Stages:** `closed` (guide "Tap the gate to enter", Login, New Registration), then `open` (doors swing, glass card fades in), then `leaving` (card vanishes, the scene zooms through the arch into a warm light), then `connecting` ("Connecting to Next-Gen School OS…"), then `router.replace(home)`. A **Skip animation** button appears while any of these run.
-- **Changing the photo:** keep 16:9, keep the arch centred, and update `IMG` and `OPENING` in `PhotoGate.tsx` to the new pixel positions.
+- **Scene:** one photo, `public/gate/campus-gate.jpg` (2688 × 1512, laid out in 1344 × 756 design pixels), shows the brick-and-sandstone arch with the iron gates **open**. The source image's baked-in title, clock and login card were removed: the card area was rebuilt from the courtyard around it (patch-based inpainting) and the whole image was upscaled 2× (EDSR).
+- **Clean layout:** no garlands, greeting banners, guide badges, closed doors or festival simulator on the gate. The festival / Gita engine (`calendarEngine.ts`) stays available for dashboards.
+- **Overlays:** the school name engraved in gold on the lintel (HTML, `at.x()` / `at.y()`); the glass live-status widget top right (date, LIVE + ticking clock, "School Portal Active"); the frosted-glass login card over the gateway.
+- **Login card:** crest (shield, rising sun, open book, ribbon), school name, "Student & Staff Login", "Login to Enter Campus", User ID / Admission No. and Password shown at once, amber "Login & Enter School" button, "Forgot Password? | Contact Support". A small line below keeps **New parent? Request access** (registration drawer) and **First login? Activate** (OTP activation).
+- **Framing (`.vf-stage`, `.vf-card` in `globals.css`):** landscape covers the screen like `object-fit: cover` and puts the card over the gateway. Portrait fits the whole arch (design x 196–1148) to the screen width under the clock, fills the rest with a blurred copy of the photo (no dark bars), and puts the compact card below the arch.
+- **Walk-in:** a valid login fades the card, zooms the scene 1.45× through the arch into a warm light (`transform`/`opacity` only), then "Connecting to Next-Gen School OS…", then `router.replace(home)`. **Skip animation** appears during the walk-in. `prefers-reduced-motion` or the saved skip setting go straight to the workspace.
+- **Changing the photo:** keep 16:9 and update `IMG`, `ARCH` and the title position in `PhotoGate.tsx`, and the `.vf-card` offsets in `globals.css`.
 
 ### 3.2 Date-aware content (`data/calendarEngine.ts`)
 
 - `festivalFor(date)`:
   - **Lunar festivals** (`LUNAR_FESTIVALS`) are listed per year. Their dates move every year, so **add next year's dates before each session.** The 2026 dates come from the central government holiday list and Drik Panchang.
   - **Fixed observances** (`FIXED`) repeat every year by `MM-DD`: Republic Day, Independence Day, Teachers' Day, Gandhi Jayanti and Children's Day.
-- **Festival day:** the greeting plaque, torans and garland strands are shown, plus a theme for the day:
-  - saffron flags and bells (saffron theme)
-  - diyas in the niches and rangoli at the base
-  - tricolour flags (national days)
+- **Festival day:** `festivalFor` returns the festival and a theme (`saffron`, `diya`, `tricolour`, `spring`, `peacock`). The gate no longer decorates itself; use the result in dashboards and notices.
 - **Normal day:** a time-of-day greeting (सुप्रभात / Good Morning …) plus the **Thought of the Day** (`thoughtFor`). It rotates by day of the year through curated verses from the Bhagavad Gita, the Valmiki Ramayan and the Ramcharitmanas. Each verse shows the Devanagari text, a transliteration, the meaning and a practical takeaway, with the source and reference.
 - **Per-school settings:** Admin › Settings toggles `festivalThemes` and `dailyThoughts`, and sets the thought source (`both`, `gita` or `ramayan`).
 - **Date override:** the simulator appears only when `NEXT_PUBLIC_DEMO_MODE=true` or in development. In production the override is cleared and the device date is used.
@@ -113,7 +110,7 @@ scripts/hash-password.mjs      generates SUPERADMIN_PASSWORD_HASH
      - **The same person can never fill both slots.**
      - Reject from either reviewer closes the request. Hold pauses it.
 4. **Provisioning.** When both slots are filled, the server creates the parent account. It has a `PAR-SVN-<adm>[-n]` login ID, the student ID bound server-side, and status `pending_activation`.
-5. **Activation.** Login › *First-time login* starts the flow:
+5. **Activation.** *First login? Activate* on the gate starts the flow:
    - The parent enters their mobile and gets an OTP on the registered mobile.
    - They set a strong password and are signed in.
    - **No password is ever created by staff or sent over SMS.**
@@ -204,7 +201,6 @@ OTP providers are set with `OTP_PROVIDER`:
 ### 4.5 Workspace UI and Showcase mode
 
 - **Glass workspace:** `components/shell/AppShell.tsx` puts `theme-glass` on `<body>`. Colours are CSS variables (`globals.css`), so light cards turn into dark glass without per-page edits. The sidebar items are hash links (`#attendance`, `#safety`…) handled by `useHash`.
-- **Gate guide:** the closed gate shows a pulsing "Tap the gate to enter" hint. The whole gate is a button that opens the login card; a valid login fades the card, swings the doors and plays the "Welcome to campus" transition.
 - **Driver panel:** route progress, manifest (manual / RFID boarding), SOS and breakdown alerts. Alerts appear on the Principal and Admin panels and the bus position on the Parent panel **when they share the same browser** (demo store is `localStorage`).
 - **Admin onboarding:** an Admin may create `teacher` and `driver` accounts only (`POST /api/users`). Everything else is Super Admin.
 - **Showcase mode** (`SHOWCASE_MODE=true` **and** `DEMO_MODE=true`) exists only for a public demo link with no SMS provider:
@@ -339,7 +335,7 @@ npm run check                  # lint + typecheck + production build
 
 To sign in locally:
 
-1. Open the gate and choose Login › *First-time login*.
+1. On the gate, choose *First login? Activate*.
 2. Enter `SUPERADMIN_LOGIN_ID`.
 3. Read the OTP **in your terminal**, from the line `[vidyaflow:dev-otp] …`.
 4. Set a password.
@@ -365,11 +361,10 @@ To sign in locally:
 - Use a real OTP provider. The console provider is blocked on Vercel. A Twilio trial works if the presenter's number is verified.
 - **Before the meeting:** activate the demo accounts (`svn.principal`, `svn.accounts`, `svn.teacher8b`, `PAR-SVN-0412`). Every OTP arrives on the presenter's phone.
 - **Live script:**
-  1. Show the gate.
-  2. Switch the simulator to Hanuman Jayanti or Diwali.
-  3. Submit a New Registration from a phone.
-  4. Approve it as the Principal, then as the Admin.
-  5. Activate the parent, pay the fee and show the trustee KPI update.
+  1. Show the gate and the walk-in.
+  2. Submit a New Registration from a phone.
+  3. Approve it as the Principal, then as the Admin.
+  4. Activate the parent, pay the fee and show the trustee KPI update.
 - **Never** enable `DEMO_MODE` on a deployment that holds real families' data.
 
 ---
