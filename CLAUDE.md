@@ -60,7 +60,7 @@ src/
     token.ts                   HMAC-SHA256 signed tokens (Web Crypto)
     rbac.ts                    roles, panel access map, approver slots
     passwordPolicy.ts
-  components/gate/             BrickGate (SVG + 3D doors), LoginCard, RegistrationDrawer,
+  components/gate/             PhotoGate (photo + 3D iron doors), LoginCard, RegistrationDrawer,
                                LiveClock, ConnectingOverlay, FestivalSimulator, GreetingPanel
   components/{admin,parent,landing,shared,ui}
   data/calendarEngine.ts       festivals, jayantis, national days, Gita/Ramayan thoughts
@@ -73,13 +73,15 @@ scripts/hash-password.mjs      generates SUPERADMIN_PASSWORD_HASH
 
 ## 3. Gate animation, festival logic and registration flow
 
-### 3.1 Gate (`components/gate/BrickGate.tsx`, `app/page.tsx`)
+### 3.1 Gate (`components/gate/PhotoGate.tsx`, `app/page.tsx`)
 
-- **Architecture:** a traditional brick gateway drawn as one SVG on a 1200 × 760 design grid: a sandstone beam, brick pillars with niches, kangura wall coping and paving. The two iron doors are HTML layers, so they can swing in real 3D (`rotateY` with `perspective`). The school name is an HTML overlay, so it fits phone screens.
-- **Overlays:** positioned in grid percentages (`pct.x`, `pct.y`). On phones the scene keeps its height and crops the sides.
-- **Motion:** only `transform` and `opacity` animate (GPU, zero layout shift). `prefers-reduced-motion` and the "Skip gate animation on this device" setting both start the gate open and skip the transition.
-- **Stages:** `closed`, then `open` (doors 82°, login card fades in), then `leaving` (card scales out, doors go to 100°, scene pushes forward), then `connecting` ("Connecting to Next-Gen School OS…", 1.5 s), then `router.replace(home)`. A **Skip animation** button appears while any of these run.
-- **Live clock chip:** shows LIVE on the real date, or SIMULATED when a demo override is active.
+- **Scene:** one photo, `public/gate/campus-gate.jpg` (1344 × 756), shows the brick arch with the gates standing open. The baked-in title, clock and card area of the source image were removed (inpainted), so the HTML overlays can sit there.
+- **Stage:** the photo sits in a stage scaled like `object-fit: cover` (`width: max(100%, 100svh × 16/9)`). Every overlay is placed in photo pixels with `at.x()` / `at.y()` and `OPENING`. On phones the arch stays centred and the side walls are cropped.
+- **Doors:** two closed wrought-iron doors are drawn as SVG over the opening, with frosted glass behind the bars (it hides the photo's open gates). Opening swings them back in 3D (`rotateY ±80°`) and fades them, so they hand over to the open gates in the photo.
+- **Overlays:** the school name is engraved in gold on the arch band; the greeting / festival plaque sits under the arch; the glass login card sits in the gateway; the glass live clock sits top right; a marigold (or tricolour) toran hangs on festival days.
+- **Motion:** only `transform` and `opacity` animate. `prefers-reduced-motion` and "Skip gate animation on this device" start the gate open and skip the transition.
+- **Stages:** `closed` (guide "Tap the gate to enter", Login, New Registration), then `open` (doors swing, glass card fades in), then `leaving` (card vanishes, the scene zooms through the arch into a warm light), then `connecting` ("Connecting to Next-Gen School OS…"), then `router.replace(home)`. A **Skip animation** button appears while any of these run.
+- **Changing the photo:** keep 16:9, keep the arch centred, and update `IMG` and `OPENING` in `PhotoGate.tsx` to the new pixel positions.
 
 ### 3.2 Date-aware content (`data/calendarEngine.ts`)
 

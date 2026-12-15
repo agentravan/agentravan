@@ -17,17 +17,17 @@ export function LiveClock({ date, simulated, label }: { date: string | null; sim
   const d = new Date(`${date}T12:00:00`);
   const time = now.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true }).toUpperCase();
   return (
-    <div className="rounded-lg border border-[#E7C88A]/70 bg-[#2B1D10]/70 px-3.5 py-2 text-center text-[#FDF3DF] shadow-pop backdrop-blur-md">
-      <p className="text-[12px] text-[#F3DEB8]">
+    <div className="rounded-xl border border-white/40 bg-[rgba(64,58,42,0.38)] px-4 py-2 text-center text-white shadow-[0_12px_30px_-12px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.3)] backdrop-blur-xl">
+      <p className="text-[12px] text-white/90">
         {DAYS[d.getDay()]}, {MONTHS[d.getMonth()]} {d.getDate()}, {d.getFullYear()}
       </p>
-      <p className="flex items-center justify-center gap-2">
-        <span className={simulated ? "rounded bg-[#B45309] px-1.5 text-[10px] font-bold" : "rounded bg-[#DC2626] px-1.5 text-[10px] font-bold"}>
+      <p className="flex items-center justify-center gap-1.5"><span className="sr-only">Now</span>
+        <span className={simulated ? "rounded bg-[#B45309] px-1.5 py-px text-[10px] font-bold" : "rounded bg-[#DC2626] px-1.5 py-px text-[10px] font-bold"}>
           {simulated ? "SIMULATED" : "LIVE"}
         </span>
-        <span className="font-mono text-[18px] font-semibold num">{time}</span>
+        <span className="text-[20px] font-bold tabular-nums tracking-tight [text-shadow:0_1px_2px_rgba(0,0,0,0.4)]">{time}</span>
       </p>
-      <p className="text-[11px] text-[#F6C453]">{label}</p>
+      <p className="text-[12px] text-white/90">{label}</p>
     </div>
   );
 }

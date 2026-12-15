@@ -4,6 +4,7 @@ import * as React from "react";
 import { ArrowLeft, Check, Lock, LogIn, Smartphone, User, X } from "lucide-react";
 import { Input, Label } from "@/components/ui/primitives";
 import { BRAND } from "@/config/brand";
+import { SCHOOL } from "@/data/mockSchoolData";
 import { api } from "@/lib/api";
 import { PASSWORD_RULES, passwordProblems } from "@/lib/security/passwordPolicy";
 import { cn } from "@/lib/utils";
@@ -120,17 +121,17 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
   }
 
   return (
-    <div className="w-full rounded-xl border border-[#E7C88A] bg-[#FFF9EE]/95 p-5 shadow-[0_18px_50px_-12px_rgba(91,52,20,0.45)] backdrop-blur-md">
-      <div className="mb-3 flex items-start justify-between">
-        <div>
-          <p className="text-[15px] font-bold uppercase tracking-wide text-[#4A3520]">Staff & Parent Login</p>
-          <p className="mt-0.5 flex items-center gap-1 text-[12px] text-[#7A5F3E]">
-            <Lock className="size-3" /> Login to enter campus
-          </p>
-        </div>
-        <button onClick={onClose} className="rounded p-1 text-[#7A5F3E] hover:bg-[#F3E3C3]" aria-label="Close gate">
-          <X className="size-4" />
-        </button>
+    <div className="relative w-full rounded-2xl border border-white/40 bg-[rgba(64,58,42,0.38)] px-5 pb-4 pt-4 text-white shadow-[0_24px_60px_-18px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-xl backdrop-saturate-150">
+      <button onClick={onClose} className="absolute right-2.5 top-2.5 rounded-full p-1 text-white/80 hover:bg-white/15 hover:text-white" aria-label="Close gate">
+        <X className="size-4" />
+      </button>
+      <div className="mb-3.5 flex flex-col items-center text-center">
+        <SchoolCrest className="h-[58px] w-[58px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)]" />
+        <p className="mt-2 text-[15px] font-bold uppercase leading-tight tracking-wide [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">{SCHOOL.name}</p>
+        <p className="mt-1.5 text-[14px] font-bold uppercase tracking-wide [text-shadow:0_1px_2px_rgba(0,0,0,0.45)]">Student, Parent &amp; Staff Login</p>
+        <p className="mt-0.5 flex items-center gap-1 text-[12px] text-white/90">
+          <Lock className="size-3" /> Login to Enter Campus
+        </p>
       </div>
 
       {step === "credentials" ? (
@@ -138,11 +139,11 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
           <Field icon={<User className="size-3.5" />}>
             <Input
               aria-label="User ID or mobile number"
-              placeholder="User ID / Mobile no."
+              placeholder="User ID / Admission No. / Mobile"
               autoComplete="username"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className="border-[#E3CFA6] bg-white/80 pl-8"
+              className="h-10 border-white/45 bg-white/20 text-white placeholder:text-white/80 focus:border-amber-300 focus:ring-amber-300/30 pl-8"
               required
             />
           </Field>
@@ -154,7 +155,7 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="border-[#E3CFA6] bg-white/80 pl-8"
+              className="h-10 border-white/45 bg-white/20 text-white placeholder:text-white/80 focus:border-amber-300 focus:ring-amber-300/30 pl-8"
               required
             />
           </Field>
@@ -170,21 +171,27 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
               </button>
             </Msg>
           ) : null}
-          <div className="flex items-center justify-center gap-2 pt-1 text-[12px] text-[#7A5F3E]">
+          <div className="flex items-center justify-center gap-2.5 pt-1 text-[12px] text-white/90">
             <button type="button" className="hover:underline" onClick={() => go("identify")}>
-              First-time login / Forgot password?
+              Forgot Password?
             </button>
-            <span className="text-[#D9BF8E]">|</span>
+            <span className="text-white/50">|</span>
             <a className="hover:underline" href={`mailto:${BRAND.supportEmail}`}>
               Contact Support
             </a>
           </div>
+          <p className="text-center text-[11px] text-white/75">
+            First time here?{" "}
+            <button type="button" className="font-semibold text-[#FFD889] hover:underline" onClick={() => go("identify")}>
+              Activate your account
+            </button>
+          </p>
         </form>
       ) : null}
 
       {step === "identify" ? (
         <form onSubmit={submitIdentify} className="space-y-2.5">
-          <p className="text-[13px] text-[#5B4630]">
+          <p className="text-[13px] text-white/90">
             Enter your login ID or registered mobile. We will send a one-time code to the mobile on record.
           </p>
           <Field icon={<Smartphone className="size-3.5" />}>
@@ -193,7 +200,7 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
               placeholder="PAR-SVN-0412 or 98260 12345"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              className="border-[#E3CFA6] bg-white/80 pl-8"
+              className="h-10 border-white/45 bg-white/20 text-white placeholder:text-white/80 focus:border-amber-300 focus:ring-amber-300/30 pl-8"
               required
             />
           </Field>
@@ -205,7 +212,7 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
 
       {step === "otp" ? (
         <form onSubmit={submitOtp} className="space-y-2.5">
-          <p className="text-[13px] text-[#5B4630]">
+          <p className="text-[13px] text-white/90">
             {masked ? (
               <>
                 Enter the 6-digit code sent to <span className="font-mono">{masked}</span>.
@@ -222,7 +229,7 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
             placeholder="••••••"
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-            className="h-11 border-[#E3CFA6] bg-white/80 text-center font-mono text-lg tracking-[0.5em] num"
+            className="h-11 border-white/45 bg-white/20 text-white placeholder:text-white/80 focus:border-amber-300 focus:ring-amber-300/30 text-center font-mono text-lg tracking-[0.5em] num"
             autoFocus
           />
           <GoldButton busy={busy} disabled={otp.length !== 6}>
@@ -230,7 +237,7 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
           </GoldButton>
           {info ? <Msg tone="info">{info}</Msg> : null}
           {error ? <Msg tone="error">{error}</Msg> : null}
-          <div className="flex items-center justify-between text-[12px] text-[#7A5F3E]">
+          <div className="flex items-center justify-between text-[12px] text-white/90">
             <Back onClick={() => go(otpPurpose === "login" ? "credentials" : "identify")} />
             <button type="button" disabled={cooldown > 0} onClick={resend} className="disabled:opacity-50">
               {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend code"}
@@ -241,27 +248,27 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
 
       {step === "set-password" ? (
         <form onSubmit={submitPassword} className="space-y-2.5">
-          <p className="text-[13px] text-[#5B4630]">Mobile verified. Set a strong password for your account.</p>
+          <p className="text-[13px] text-white/90">Mobile verified. Set a strong password for your account.</p>
           <div>
-            <Label htmlFor="np">New password</Label>
+            <Label htmlFor="np" className="text-white/90">New password</Label>
             <Input
               id="np"
               type="password"
               autoComplete="new-password"
               value={newPw}
               onChange={(e) => setNewPw(e.target.value)}
-              className="border-[#E3CFA6] bg-white/80"
+              className="h-10 border-white/45 bg-white/20 text-white placeholder:text-white/80 focus:border-amber-300 focus:ring-amber-300/30"
             />
           </div>
           <div>
-            <Label htmlFor="cp">Confirm password</Label>
+            <Label htmlFor="cp" className="text-white/90">Confirm password</Label>
             <Input
               id="cp"
               type="password"
               autoComplete="new-password"
               value={confirmPw}
               onChange={(e) => setConfirmPw(e.target.value)}
-              className="border-[#E3CFA6] bg-white/80"
+              className="h-10 border-white/45 bg-white/20 text-white placeholder:text-white/80 focus:border-amber-300 focus:ring-amber-300/30"
             />
           </div>
           <ul className="space-y-0.5 text-[11px]">
@@ -275,7 +282,7 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
                   pwProblems.length === 0,
                 ][i];
               return (
-                <li key={r} className={cn("flex items-center gap-1", ok ? "text-paid-700" : "text-[#8A7458]")}>
+                <li key={r} className={cn("flex items-center gap-1", ok ? "text-emerald-300" : "text-white/70")}>
                   <Check className={cn("size-3", ok ? "opacity-100" : "opacity-30")} /> {r}
                 </li>
               );
@@ -294,7 +301,7 @@ export function LoginCard({ onSuccess, onClose }: { onSuccess: (home: string) =>
 function Field({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[#8A7458]">{icon}</span>
+      <span className="pointer-events-none absolute left-2.5 top-1/2 z-10 -translate-y-1/2 text-white/90">{icon}</span>
       {children}
     </div>
   );
@@ -305,7 +312,7 @@ function GoldButton({ children, busy, disabled }: { children: React.ReactNode; b
     <button
       type="submit"
       disabled={busy || disabled}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-md bg-gradient-to-b from-[#F6C453] to-[#E39B1B] text-[13px] font-bold uppercase tracking-wide text-[#3B2408] shadow-[0_6px_16px_-6px_rgba(180,110,10,0.7)] ring-1 ring-inset ring-[#C98512] transition-transform hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
+      className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-b from-[#FFC85C] to-[#EC8E14] text-[13px] font-bold uppercase tracking-wide text-[#3B2408] shadow-[0_8px_20px_-6px_rgba(236,142,20,0.75)] ring-1 ring-inset ring-[#FFE1A0]/70 transition-transform hover:brightness-105 active:scale-[0.99] disabled:opacity-60"
     >
       {busy ? "Please wait…" : children}
     </button>
@@ -318,7 +325,7 @@ function Msg({ tone, children }: { tone: "error" | "info"; children: React.React
       role={tone === "error" ? "alert" : "status"}
       className={cn(
         "rounded-md px-2.5 py-1.5 text-[12px] leading-snug",
-        tone === "error" ? "bg-overdue-50 text-overdue-700" : "bg-[#F6EBD5] text-[#5B4630]",
+        tone === "error" ? "bg-[#7F1D1D]/75 text-white" : "bg-black/35 text-white",
       )}
     >
       {children}
@@ -328,8 +335,36 @@ function Msg({ tone, children }: { tone: "error" | "info"; children: React.React
 
 function Back({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-[12px] text-[#7A5F3E] hover:underline">
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-1 text-[12px] text-white/90 hover:underline">
       <ArrowLeft className="size-3" /> Back
     </button>
+  );
+}
+
+/** Original school crest: shield, open book and lamp, with a laurel. */
+function SchoolCrest({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 64" className={className} aria-hidden>
+      <defs>
+        <linearGradient id="crest-face" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.95" />
+          <stop offset="1" stopColor="#E9E2D2" stopOpacity="0.9" />
+        </linearGradient>
+      </defs>
+      <path d="M32 5 L52 11 V30 C52 43 43 52 32 57 C21 52 12 43 12 30 V11 Z" fill="url(#crest-face)" stroke="#FFFFFF" strokeWidth="1.5" />
+      <path d="M32 9.5 L48 14.4 V30 C48 40.6 41 48 32 52.4 C23 48 16 40.6 16 30 V14.4 Z" fill="none" stroke="#5B4A2E" strokeWidth="1" opacity="0.6" />
+      <path d="M32 15 c-2 3 -2 5 0 7 c2 -2 2 -4 0 -7 z" fill="#D97706" />
+      <rect x="30.6" y="21.5" width="2.8" height="5" rx="1" fill="#5B4A2E" />
+      <path d="M19 34 C24 31 28 31 32 34 C36 31 40 31 45 34 V43 C40 40 36 40 32 43 C28 40 24 40 19 43 Z" fill="#FFFFFF" stroke="#5B4A2E" strokeWidth="1.4" strokeLinejoin="round" />
+      <path d="M32 34 V43" stroke="#5B4A2E" strokeWidth="1.2" />
+      <path d="M22 36.5 C25 35 28 35 30 36.5 M34 36.5 C36 35 39 35 42 36.5" stroke="#5B4A2E" strokeWidth="0.8" fill="none" />
+      <path d="M6 30 C6 44 16 56 30 61 M58 30 C58 44 48 56 34 61" fill="none" stroke="#FFFFFF" strokeWidth="1.6" strokeLinecap="round" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i} fill="#FFFFFF">
+          <ellipse cx={7.5 + i * 1.6} cy={34 + i * 5.2} rx="1.6" ry="3.2" transform={`rotate(${-35 + i * 9} ${7.5 + i * 1.6} ${34 + i * 5.2})`} />
+          <ellipse cx={56.5 - i * 1.6} cy={34 + i * 5.2} rx="1.6" ry="3.2" transform={`rotate(${35 - i * 9} ${56.5 - i * 1.6} ${34 + i * 5.2})`} />
+        </g>
+      ))}
+    </svg>
   );
 }
