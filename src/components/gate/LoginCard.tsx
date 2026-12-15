@@ -121,7 +121,7 @@ export function LoginCard({ onSuccess, onRequestAccess }: { onSuccess: (home: st
   }
 
   return (
-    <div className="relative w-full rounded-2xl border border-[#F3E3B5]/55 bg-[rgba(120,108,88,0.34)] px-5 pb-4 pt-5 text-white shadow-[0_24px_60px_-18px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.35)] [backdrop-filter:blur(16px)_saturate(140%)] [-webkit-backdrop-filter:blur(16px)_saturate(140%)] max-sm:px-4 max-sm:pt-4">
+    <div className="relative w-full rounded-2xl border border-[#F3E3B5]/60 bg-[linear-gradient(180deg,rgba(255,248,232,0.16),rgba(60,52,38,0.34))] px-5 pb-4 pt-5 text-white shadow-[0_24px_60px_-18px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.35)] [backdrop-filter:blur(9px)_saturate(130%)] [-webkit-backdrop-filter:blur(9px)_saturate(130%)] max-sm:px-4 max-sm:pt-4">
       <div className="mb-4 flex flex-col items-center text-center max-sm:mb-2.5">
         <SchoolCrest className="h-[62px] w-[62px] drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] max-sm:h-[46px] max-sm:w-[46px]" />
         <p className="mt-2 text-[16px] font-bold uppercase leading-tight tracking-wide [text-shadow:0_1px_2px_rgba(0,0,0,0.45)] max-sm:text-[13.5px]">{SCHOOL.name}</p>

@@ -188,6 +188,22 @@
   translate: -50% 0;
 }
 .vf-ground { display: none; }
+/* Greeting plaque under the arch (design y ≈ 120, above the card). */
+.vf-plaque {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  top: max(64px, calc(var(--gate-top) + var(--gate-h) * 0.15));
+  width: min(330px, 70vw);
+  --gate-h: max(100svh, 56.25vw);
+  --gate-top: calc(-1 * min((var(--gate-h) - 100svh) / 2, var(--gate-h) * 0.02));
+}
+.vf-greet-chip { display: none; }
+.vf-thought { left: 16px; bottom: 16px; }
+.vf-skip { right: 16px; bottom: 16px; }
+@media (orientation: landscape) and (max-height: 620px) {
+  .vf-plaque { display: none; }
+}
 @media (orientation: portrait) {
   /*
    * Phones: the arch, both open gates and the lintel stay in view at the top
@@ -196,6 +212,10 @@
    * of the photo's foreground), so the scene stays full-bleed.
    */
   .vf-fill { display: block; }
+  .vf-plaque { display: none; }
+  .vf-greet-chip { display: block; position: absolute; left: 10px; top: 10px; max-width: calc(100vw - 200px); }
+  .vf-thought { left: 50%; translate: -50% 0; bottom: 10px; align-items: center; }
+  .vf-skip { right: 10px; bottom: 60px; }
   .vf-stage, .vf-card, .vf-ground {
     --gate-band: 62px;
     --gate-h: min(calc(100svh - var(--gate-band)), 120vw);
@@ -215,7 +235,7 @@
     mask-image: linear-gradient(to bottom, transparent, #000 48px);
   }
   .vf-card {
-    top: min(calc(var(--gate-band) + var(--gate-h) * 0.47), calc(100svh - 392px));
+    top: min(calc(var(--gate-band) + var(--gate-h) * 0.47), calc(100svh - 392px - 44px));
     width: min(340px, 90vw);
   }
 }

@@ -27,17 +27,23 @@ export const at = {
 
 const SRC = "/gate/campus-gate.jpg";
 
+const SWING_MS = 1300;
+
 export function PhotoGate({
+  open,
   entering,
   instant,
   schoolName,
 }: {
+  /** Gates swung open (the intro plays from closed to open). */
+  open: boolean;
   /** Login succeeded: walk through the arch. */
   entering: boolean;
   instant: boolean;
   schoolName: string;
 }) {
   const t = (css: string) => (instant ? "none" : css);
+  const doorW = (OPENING.right - OPENING.left) / 2;
   return (
     <>
       {/* Phones: soft fill around the framed arch (hidden in landscape) */}
@@ -100,6 +106,36 @@ export function PhotoGate({
             </p>
           </div>
 
+          {/* Intro: closed wrought-iron doors swing back and hand over to the open gates in the photo */}
+          <div
+            className="pointer-events-none absolute"
+            style={{
+              left: at.x(OPENING.left),
+              top: at.y(OPENING.top),
+              width: at.x(OPENING.right - OPENING.left),
+              height: at.y(OPENING.bottom - OPENING.top),
+              perspective: "1400px",
+            }}
+            aria-hidden
+          >
+            {(["left", "right"] as const).map((side) => (
+              <div
+                key={side}
+                className="absolute inset-y-0 w-1/2"
+                style={{
+                  [side]: 0,
+                  transformOrigin: `${side} center`,
+                  transform: open ? `rotateY(${side === "left" ? 80 : -80}deg)` : "rotateY(0deg)",
+                  opacity: open ? 0 : 1,
+                  transition: t(`transform ${SWING_MS}ms cubic-bezier(0.6, 0, 0.3, 1), opacity 420ms ease ${open ? SWING_MS - 420 : 0}ms`),
+                  willChange: "transform, opacity",
+                }}
+              >
+                <IronDoor mirrored={side === "right"} width={doorW} height={OPENING.bottom - OPENING.top} />
+              </div>
+            ))}
+          </div>
+
           {/* Light through the arch as we walk in */}
           <div
             className="pointer-events-none absolute"
@@ -127,3 +163,104 @@ export function PhotoGate({
     </>
   );
 }
+
+function IronDoor({ mirrored, width, height }: { mirrored: boolean; width: number; height: number }) {
+  const w = width;
+  const h = height;
+  // Top rail rises from the hinge (y=58) to the meeting edge (y=14).
+  const topAt = (x: number) => 58 - (44 * x) / w - 10 * Math.sin((Math.PI * x) / w);
+  const bars: number[] = [];
+  for (let x = 14; x < w - 6; x += 17) bars.push(x);
+  const railMid = h * 0.43;
+  const railLow = h * 0.6;
+  const id = mirrored ? "r" : "l";
+  const curve = Array.from({ length: 21 }, (_, i) => {
+    const x = (w * i) / 20;
+    return `${x.toFixed(1)} ${topAt(x).toFixed(1)}`;
+  }).join(" L ");
+
+  return (
+    <div className="relative h-full w-full" style={{ transform: mirrored ? "scaleX(-1)" : undefined }}>
+      {/* Frosted backing behind the bars */}
+      <div
+        className="absolute inset-0"
+        style={{
+          clipPath: `polygon(0% ${(topAt(0) / h) * 100}%, 50% ${(topAt(w / 2) / h) * 100}%, 100% ${(topAt(w) / h) * 100}%, 100% 100%, 0% 100%)`,
+          background: "linear-gradient(180deg, rgba(36,32,26,0.35), rgba(24,20,16,0.55))",
+          backdropFilter: "blur(7px) saturate(0.9)",
+          WebkitBackdropFilter: "blur(7px) saturate(0.9)",
+        }}
+      />
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+        <defs>
+          <linearGradient id={`iron-${id}`} x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#0E0E10" />
+            <stop offset="0.45" stopColor="#3A3A3F" />
+            <stop offset="1" stopColor="#111113" />
+          </linearGradient>
+          <linearGradient id={`sheet-${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#2A2A2E" />
+            <stop offset="1" stopColor="#141416" />
+          </linearGradient>
+          <linearGradient id={`gilt-${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#E7C46F" />
+            <stop offset="1" stopColor="#9A6B21" />
+          </linearGradient>
+        </defs>
+
+        {/* Bars with spear tips */}
+        {bars.map((x) => {
+          const top = topAt(x);
+          return (
+            <g key={x}>
+              <rect x={x - 2.2} y={top} width="4.4" height={railLow - top} fill={`url(#iron-${id})`} />
+              <path d={`M${x - 4} ${top + 2} L${x} ${top - 13} L${x + 4} ${top + 2} Z`} fill={`url(#gilt-${id})`} />
+            </g>
+          );
+        })}
+
+        {/* Top rail (curved), middle and low rails */}
+        <path d={`M ${curve}`} fill="none" stroke="#16161A" strokeWidth="7" strokeLinejoin="round" />
+        <path d={`M ${curve}`} fill="none" stroke="#4A4A50" strokeWidth="1.2" transform="translate(0 -2)" opacity="0.7" />
+        <rect x="0" y={railMid - 4} width={w} height="8" fill="#16161A" />
+        <rect x="0" y={railLow - 5} width={w} height="10" fill="#16161A" />
+
+        {/* Scrolls between the rails */}
+        {Array.from({ length: Math.floor(w / 44) }, (_, i) => {
+          const cx = 24 + i * 44;
+          const cy = (railMid + railLow) / 2;
+          const r = Math.min(15, (railLow - railMid) / 2 - 6);
+          return (
+            <g key={i} fill="none" stroke="#1A1A1E" strokeWidth="3.2">
+              <circle cx={cx} cy={cy} r={r} />
+              <path d={`M${cx - r} ${cy} q${r} ${-r * 0.9} ${r * 2} 0`} stroke={`url(#gilt-${id})`} strokeWidth="1.6" />
+            </g>
+          );
+        })}
+
+        {/* Solid lower sheet with a raised panel */}
+        <rect x="0" y={railLow + 5} width={w} height={h - railLow - 5} fill={`url(#sheet-${id})`} />
+        <rect x="14" y={railLow + 18} width={w - 28} height={h - railLow - 36} rx="4" fill="none" stroke="#3B3B41" strokeWidth="2" />
+        <rect x="22" y={railLow + 26} width={w - 44} height={h - railLow - 52} rx="3" fill="none" stroke={`url(#gilt-${id})`} strokeWidth="1.2" opacity="0.55" />
+        <g transform={`translate(${w / 2} ${railLow + (h - railLow) / 2})`} opacity="0.85">
+          <path d="M0 -26 C 16 -16 16 16 0 26 C -16 16 -16 -16 0 -26 Z" fill="none" stroke={`url(#gilt-${id})`} strokeWidth="1.6" />
+          <path d="M-30 0 H30" stroke={`url(#gilt-${id})`} strokeWidth="1.2" />
+          <circle r="4" fill={`url(#gilt-${id})`} />
+        </g>
+
+        {/* Outer frame and the meeting stile */}
+        <rect x="0" y={topAt(0)} width="9" height={h - topAt(0)} fill="#121214" />
+        <rect x={w - 9} y={topAt(w)} width="9" height={h - topAt(w)} fill="#121214" />
+        <rect x={w - 5} y={topAt(w) + 10} width="2" height={h - topAt(w) - 20} fill="#4A4A50" opacity="0.6" />
+        <rect x="0" y={h - 8} width={w} height="8" fill="#0F0F11" />
+        {/* Hinges */}
+        {[0.18, 0.5, 0.86].map((f) => (
+          <rect key={f} x="0" y={h * f} width="16" height="12" rx="2" fill="#2B2B30" stroke="#0B0B0C" />
+        ))}
+        {/* Latch */}
+        <rect x={w - 22} y={railLow - 30} width="13" height="26" rx="2" fill={`url(#gilt-${id})`} opacity="0.9" />
+      </svg>
+    </div>
+  );
+}
+

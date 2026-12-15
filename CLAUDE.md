@@ -9,7 +9,7 @@ Read it before you change anything. The **Rules for future edits** in section 9 
 
 VidyaFlow is a SaaS app for Indian K-12 private schools, built with Next.js 14 (App Router), TypeScript and Tailwind. It covers:
 
-- **Campus gate (`/`)**: the sign-in screen: a photo of the open campus arch with a frosted-glass login card. It also links to **New Registration** and first-time activation.
+- **Campus gate (`/`)**: the sign-in screen: the campus arch photo, doors that swing open, a frosted-glass login card, today's greeting and date, and the Gita / Ramayan Thought of the Day. It also links to **New Registration** and first-time activation.
 - **Super Admin (`/dashboard/superadmin`)**: user accounts, the parent registration queue, the audit log and the security policy.
 - **Trustee / Principal (`/dashboard/trustee`)**: fee KPIs, the defaulter heatmap, the safety pulse, private expense control and the registration queue.
 - **School Admin / Accountant (`/dashboard/admin`)**: Fee Autopilot (WhatsApp + UPI), CSV import, receipts, Tally XML, the DPDP consent register, circulars, parent access and gate settings.
@@ -60,8 +60,9 @@ src/
     token.ts                   HMAC-SHA256 signed tokens (Web Crypto)
     rbac.ts                    roles, panel access map, approver slots
     passwordPolicy.ts
-  components/gate/             PhotoGate (photo scene + walk-in zoom), LoginCard, RegistrationDrawer,
-                               LiveClock, ConnectingOverlay, FestivalSimulator, GreetingPanel
+  components/gate/             PhotoGate (photo, door intro, walk-in zoom), GateInfo (greeting, date,
+                               Thought of the Day), LoginCard, RegistrationDrawer, LiveClock,
+                               ConnectingOverlay, useGateContext
   components/{admin,parent,landing,shared,ui}
   data/calendarEngine.ts       festivals, jayantis, national days, Gita/Ramayan thoughts
   context/SessionContext.tsx   client view of the server session (display only)
@@ -73,25 +74,32 @@ scripts/hash-password.mjs      generates SUPERADMIN_PASSWORD_HASH
 
 ## 3. Gate animation, festival logic and registration flow
 
-### 3.1 Gate (`components/gate/PhotoGate.tsx`, `app/page.tsx`)
+### 3.1 Gate (`components/gate/PhotoGate.tsx`, `GateInfo.tsx`, `app/page.tsx`)
 
-- **Scene:** one photo, `public/gate/campus-gate.jpg` (2688 × 1512, laid out in 1344 × 756 design pixels), shows the brick-and-sandstone arch with the iron gates **open**. The source image's baked-in title, clock and login card were removed: the card area was rebuilt from the courtyard around it (patch-based inpainting) and the whole image was upscaled 2× (EDSR).
-- **Clean layout:** no garlands, greeting banners, guide badges, closed doors or festival simulator on the gate. The festival / Gita engine (`calendarEngine.ts`) stays available for dashboards.
-- **Overlays:** the school name engraved in gold on the lintel (HTML, `at.x()` / `at.y()`); the glass live-status widget top right (date, LIVE + ticking clock, "School Portal Active"); the frosted-glass login card over the gateway.
-- **Login card:** crest (shield, rising sun, open book, ribbon), school name, "Student & Staff Login", "Login to Enter Campus", User ID / Admission No. and Password shown at once, amber "Login & Enter School" button, "Forgot Password? | Contact Support". A small line below keeps **New parent? Request access** (registration drawer) and **First login? Activate** (OTP activation).
-- **Framing (`.vf-stage`, `.vf-card`, `.vf-ground` in `globals.css`):** landscape covers the screen like `object-fit: cover` and puts the card over the gateway (it moves up on short screens so it never runs off the bottom). Portrait keeps the same look: the lintel, arch and open gates sit at the top under a slim clock band, the card sits over the gateway, and the courtyard paving continues to the bottom edge (an enlarged crop of the photo foreground). No dark bars.
-- **Walk-in:** a valid login fades the card, zooms the scene 1.45× through the arch into a warm light (`transform`/`opacity` only), then "Connecting to Next-Gen School OS…", then `router.replace(home)`. **Skip animation** appears during the walk-in. `prefers-reduced-motion` or the saved skip setting go straight to the workspace.
-- **Changing the photo:** keep 16:9 and update `IMG`, `ARCH` and the title position in `PhotoGate.tsx`, and the `.vf-card` offsets in `globals.css`.
+- **Scene:** one photo, `public/gate/campus-gate.jpg` (2688 × 1512, laid out in 1344 × 756 design pixels): the brick-and-sandstone arch with the iron gates open and the school block visible behind the courtyard (so it shows through the glass card). The source image's baked-in title, clock and card were removed; the card area was rebuilt from the courtyard (patch-based inpainting) plus a rectified copy of the photo's own brick building, and the image was upscaled 2× (EDSR).
+- **Motion:**
+  1. **Intro:** two closed wrought-iron doors (SVG over the opening) swing back in 3D after 0.45 s (`rotateY ±80°`, 1.3 s) and hand over to the open gates in the photo; the glass card rises into the gateway as they open.
+  2. **Walk-in:** a valid login fades the card, zooms the scene 1.45× through the arch into a warm light, then "Connecting to Next-Gen School OS…", then `router.replace(home)`.
+  - Only `transform` and `opacity` animate. **Skip animation** shows during the intro and the walk-in. `prefers-reduced-motion` or the saved skip setting start with the gates open and go straight to the workspace after login.
+- **Overlays:**
+  - school name engraved in gold on the lintel;
+  - glass live-status widget top right (date, LIVE + ticking clock, "School Portal Active");
+  - **today's greeting + Hindi date** (`GreetingPlaque` under the arch; `GreetingChip` in the phone's top band). On a festival day it shows the festival greeting and message instead;
+  - **Thought of the Day** (`ThoughtDock`, bottom left; open by default on wide screens, a pill elsewhere): Bhagavad Gita / Valmiki Ramayan / Ramcharitmanas verse in Devanagari, transliteration, meaning and takeaway;
+  - the frosted-glass login card over the gateway.
+- **Login card:** crest (shield, rising sun, open book, ribbon), school name, "Student & Staff Login", "Login to Enter Campus", User ID / Admission No. and Password, amber "Login & Enter School", "Forgot Password? | Contact Support", plus **New parent? Request access** and **First login? Activate**. The glass is light (blur 9 px, low tint) so the campus shows through.
+- **Framing (`.vf-stage`, `.vf-card`, `.vf-ground`, `.vf-plaque`, `.vf-greet-chip`, `.vf-thought` in `globals.css`):** landscape covers the screen and puts the card over the gateway (it moves up on short screens). Portrait keeps the arch, lintel and gates at the top under a slim band (greeting chip left, clock right), the card over the gateway, the paving continuing to the bottom edge, and the thought pill at the bottom. No dark bars.
+- **Changing the photo:** keep 16:9 and update `IMG`, `ARCH`, `OPENING` and the title position in `PhotoGate.tsx`, and the offsets in `globals.css`.
 
 ### 3.2 Date-aware content (`data/calendarEngine.ts`)
 
 - `festivalFor(date)`:
   - **Lunar festivals** (`LUNAR_FESTIVALS`) are listed per year. Their dates move every year, so **add next year's dates before each session.** The 2026 dates come from the central government holiday list and Drik Panchang.
   - **Fixed observances** (`FIXED`) repeat every year by `MM-DD`: Republic Day, Independence Day, Teachers' Day, Gandhi Jayanti and Children's Day.
-- **Festival day:** `festivalFor` returns the festival and a theme (`saffron`, `diya`, `tricolour`, `spring`, `peacock`). The gate no longer decorates itself; use the result in dashboards and notices.
+- **Festival day:** `festivalFor` returns the festival and a theme (`saffron`, `diya`, `tricolour`, `spring`, `peacock`). The gate shows the festival greeting and message in place of the time-of-day greeting (no garlands on the arch).
 - **Normal day:** a time-of-day greeting (सुप्रभात / Good Morning …) plus the **Thought of the Day** (`thoughtFor`). It rotates by day of the year through curated verses from the Bhagavad Gita, the Valmiki Ramayan and the Ramcharitmanas. Each verse shows the Devanagari text, a transliteration, the meaning and a practical takeaway, with the source and reference.
 - **Per-school settings:** Admin › Settings toggles `festivalThemes` and `dailyThoughts`, and sets the thought source (`both`, `gita` or `ramayan`).
-- **Date override:** the simulator appears only when `NEXT_PUBLIC_DEMO_MODE=true` or in development. In production the override is cleared and the device date is used.
+- **Date:** the gate always uses the device date (any demo override is cleared on the gate).
 - **Adding a festival:** add an entry to `LUNAR_FESTIVALS` (`YYYY-MM-DD`) or to `FIXED` (`MM-DD`), with a `theme` of `saffron`, `diya`, `tricolour`, `spring` or `peacock`. Keep the messages respectful and factual. Do not add deity illustrations made with code; use a licensed artwork file if you need one.
 
 ### 3.3 New Registration, then Principal & Admin approval
