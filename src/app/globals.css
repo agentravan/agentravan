@@ -182,8 +182,8 @@
 .vf-card {
   position: absolute;
   left: 50%;
-  /* Over the gateway, but never past the bottom edge on short screens. */
-  top: min(calc(var(--gate-top) + var(--gate-h) * 0.3862), calc(100svh - 412px));
+  /* Over the gateway, but never past the bottom edge on short screens (448px = card incl. demo-logins button). */
+  top: min(calc(var(--gate-top) + var(--gate-h) * 0.3862), calc(100svh - 448px));
   width: min(372px, 92vw);
   translate: -50% 0;
 }
@@ -235,7 +235,12 @@
     mask-image: linear-gradient(to bottom, transparent, #000 48px);
   }
   .vf-card {
-    top: min(calc(var(--gate-band) + var(--gate-h) * 0.47), calc(100svh - 392px - 44px));
+    top: min(calc(var(--gate-band) + var(--gate-h) * 0.47), calc(100svh - 428px - 44px));
     width: min(340px, 90vw);
   }
 }
+
+/* Grid items default to min-width:auto, so a wide table or chart inside a card
+   stretched the whole page sideways (trustee, admin Tally, super admin users on
+   phones). Let grid children shrink; wide content scrolls inside its own card. */
+.grid > * { min-width: 0; }

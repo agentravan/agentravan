@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, Check, Lock, Smartphone, User } from "lucide-react";
+import { ArrowLeft, Check, Lock, Smartphone, User, Users, X } from "lucide-react";
 import { Input, Label } from "@/components/ui/primitives";
 import { BRAND } from "@/config/brand";
 import { SCHOOL } from "@/data/mockSchoolData";
@@ -10,6 +10,20 @@ import { PASSWORD_RULES, passwordProblems } from "@/lib/security/passwordPolicy"
 import { cn } from "@/lib/utils";
 
 type Step = "credentials" | "otp" | "identify" | "set-password";
+
+/**
+ * Demo login IDs, shown only on a demo deployment (NEXT_PUBLIC_DEMO_MODE=true) so a
+ * school can try each role. IDs only: the demo password is never in client code
+ * (CLAUDE.md rule 1); TeamWork shares it with the school separately.
+ */
+const DEMO_LOGINS: { role: string; id: string }[] = [
+  { role: "Principal / Trustee", id: "svn.principal" },
+  { role: "School Admin / Accounts", id: "svn.accounts" },
+  { role: "Teacher (Class 8-B)", id: "svn.teacher8b" },
+  { role: "Bus Driver (Bus 4)", id: "svn.driver4" },
+  { role: "Parent", id: "PAR-SVN-0412" },
+];
+const SHOW_DEMO_LOGINS = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 type Done = { next: "done"; home: string };
 
 /**
@@ -30,6 +44,7 @@ export function LoginCard({ onSuccess, onRequestAccess }: { onSuccess: (home: st
   const [busy, setBusy] = React.useState(false);
   const [cooldown, setCooldown] = React.useState(0);
   const [otpPurpose, setOtpPurpose] = React.useState<"login" | "activate">("login");
+  const [demoOpen, setDemoOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (cooldown <= 0) return;
@@ -146,6 +161,7 @@ export function LoginCard({ onSuccess, onRequestAccess }: { onSuccess: (home: st
           </Field>
           <Field icon={<Lock className="size-4" />}>
             <Input
+              id="vf-login-password"
               aria-label="Password"
               type="password"
               placeholder="Password"
@@ -186,6 +202,15 @@ export function LoginCard({ onSuccess, onRequestAccess }: { onSuccess: (home: st
               First login? Activate
             </button>
           </p>
+          {SHOW_DEMO_LOGINS ? (
+            <button
+              type="button"
+              onClick={() => setDemoOpen(true)}
+              className="mx-auto flex items-center gap-1.5 rounded-full border border-amber-200/60 bg-black/30 px-3 py-1 text-[11.5px] font-semibold text-amber-100 hover:bg-black/45"
+            >
+              <Users className="size-3.5" /> Demo logins: try every role
+            </button>
+          ) : null}
         </form>
       ) : null}
 
@@ -293,6 +318,44 @@ export function LoginCard({ onSuccess, onRequestAccess }: { onSuccess: (home: st
           </GoldButton>
           {error ? <Msg tone="error">{error}</Msg> : null}
         </form>
+      ) : null}
+
+      {demoOpen ? (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="vf-demo-title">
+          <button type="button" className="absolute inset-0 bg-black/55" aria-label="Close demo logins" onClick={() => setDemoOpen(false)} />
+          <div className="relative w-full max-w-sm rounded-2xl border border-white/25 bg-[#1B1408]/90 p-4 text-white shadow-2xl backdrop-blur-xl">
+            <div className="mb-2 flex items-center justify-between">
+              <p id="vf-demo-title" className="text-[14px] font-bold">Demo logins</p>
+              <button type="button" onClick={() => setDemoOpen(false)} className="rounded-md p-1 hover:bg-white/10" aria-label="Close">
+                <X className="size-4" />
+              </button>
+            </div>
+            <p className="mb-2 text-[12px] text-white/75">Tap a role to fill its ID, then enter the demo password.</p>
+            <ul className="space-y-1">
+              {DEMO_LOGINS.map((d) => (
+                <li key={d.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIdentifier(d.id);
+                      setError("");
+                      setDemoOpen(false);
+                      setTimeout(() => document.getElementById("vf-login-password")?.focus(), 0);
+                    }}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/10 px-3 py-2 text-left text-[13px] hover:bg-white/10"
+                    aria-label={`Use demo ID ${d.id} (${d.role})`}
+                  >
+                    <span className="text-white/90">{d.role}</span>
+                    <span className="font-mono text-[12px] font-semibold text-amber-200">{d.id}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 rounded-md bg-white/10 px-3 py-2 text-[11.5px] leading-snug text-white/85">
+              The demo password is shared with you by TeamWork. This demo uses sample data only.
+            </p>
+          </div>
+        </div>
       ) : null}
     </div>
   );
