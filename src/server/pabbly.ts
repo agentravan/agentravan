@@ -56,8 +56,29 @@ export function validPabblyUrl(raw: string): string | null {
   return u.toString();
 }
 
+/**
+ * Optional default webhook (PABBLY_WEBHOOK_URL, server-only env). Every event
+ * that has no URL of its own goes there; one Pabbly workflow can route on
+ * the "event" field. A URL saved in Automations overrides it per event.
+ */
+function defaultHook(): PabblyHook | null {
+  const url = validPabblyUrl(process.env.PABBLY_WEBHOOK_URL ?? "");
+  return url ? { url, enabled: true, updatedAt: "", updatedBy: "env" } : null;
+}
+
 export async function getPabbly(): Promise<PabblyConfig> {
-  return (await getJSON<PabblyConfig>(KEY)) ?? {};
+  const saved = (await getJSON<PabblyConfig>(KEY)) ?? {};
+  const def = defaultHook();
+  if (!def) return saved;
+  const out: PabblyConfig = {};
+  for (const e of PABBLY_EVENTS) out[e] = saved[e] ?? { ...def };
+  return out;
+}
+
+/** True when this event's URL comes from the env default, not from Automations. */
+export async function isDefaultHook(event: PabblyEvent): Promise<boolean> {
+  const saved = (await getJSON<PabblyConfig>(KEY)) ?? {};
+  return !saved[event] && Boolean(defaultHook());
 }
 
 export async function savePabbly(cfg: PabblyConfig) {
@@ -128,7 +149,7 @@ export async function sendToPabbly(event: PabblyEvent, payload: unknown): Promis
   } catch {
     status = 0;
   }
-  const fresh = await getPabbly();
+  const fresh = (await getJSON<PabblyConfig>(KEY)) ?? {};
   if (fresh[event]) {
     fresh[event] = { ...fresh[event]!, lastStatus: status, lastSentAt: new Date().toISOString() };
     await savePabbly(fresh);

@@ -35,6 +35,7 @@ export const POST = route(async (req: Request) => {
   const event = str(b.event, 40);
   const action = str(b.action, 10) || "save";
   if (!isPabblyEvent(event)) throw new HttpError(422, "Unknown event");
+  // Work on what is saved; an event using the env default is saved on first change.
   const cfg = await getPabbly();
 
   if (action === "save") {
