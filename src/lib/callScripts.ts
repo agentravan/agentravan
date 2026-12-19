@@ -91,3 +91,73 @@ const T: Record<CallPurpose, Record<CallLang, Tpl>> = {
 export function callScript(purpose: CallPurpose, lang: CallLang, v: CallVars): string {
   return T[purpose][lang](v);
 }
+
+/* ------------------------------------------------------------------ */
+/* Browser call preview: the parent's quick replies and the AI's answer */
+/* ------------------------------------------------------------------ */
+
+export type ReplyKind = "yes" | "later" | "human";
+export interface Reply {
+  kind: ReplyKind;
+  parent: string;
+  ai: string;
+  outcome: string;
+}
+
+const YES_PARENT: Record<CallPurpose, Record<CallLang, string>> = {
+  fee_late: { hinglish: "Haan ji, kal tak pay kar dunga.", hindi: "हाँ जी, कल तक भुगतान कर दूँगा।", english: "Yes, I will pay by tomorrow." },
+  fee_due_soon: { hinglish: "Theek hai, time par kar denge.", hindi: "ठीक है, समय पर कर देंगे।", english: "Okay, we will pay on time." },
+  absent: { hinglish: "Haan, bachcha bimaar hai, kal aayega.", hindi: "हाँ, बच्चा बीमार है, कल आएगा।", english: "Yes, the child is unwell and will come tomorrow." },
+  ptm: { hinglish: "Haan, main aa jaunga.", hindi: "हाँ, मैं आ जाऊँगा।", english: "Yes, I will attend." },
+  admission_followup: { hinglish: "Haan, Saturday ko aa sakte hain.", hindi: "हाँ, शनिवार को आ सकते हैं।", english: "Yes, we can come on Saturday." },
+  event: { hinglish: "Zaroor aayenge, dhanyavaad.", hindi: "ज़रूर आएँगे, धन्यवाद।", english: "We will definitely come, thank you." },
+  exam: { hinglish: "Theek hai, taiyaari kar rahe hain.", hindi: "ठीक है, तैयारी कर रहे हैं।", english: "Okay, we are preparing." },
+};
+const YES_OUTCOME: Record<CallPurpose, string> = {
+  fee_late: "Promise to pay by tomorrow • UPI link sent on WhatsApp",
+  fee_due_soon: "Will pay on time • reminder scheduled 2 days before due date",
+  absent: "Leave reason: unwell • class teacher informed",
+  ptm: "Attending PTM • added to the meeting list",
+  admission_followup: "Campus visit booked for Saturday • Front Office notified",
+  event: "Attending annual function • count updated",
+  exam: "Reminder acknowledged",
+};
+
+const AI: Record<ReplyKind, Record<CallLang, string>> = {
+  yes: {
+    hinglish: "Bahut dhanyavaad! Maine note kar liya hai aur details WhatsApp par bhej di hain. Aapka din shubh ho.",
+    hindi: "बहुत धन्यवाद! मैंने नोट कर लिया है और विवरण व्हाट्सऐप पर भेज दिया है। आपका दिन शुभ हो।",
+    english: "Thank you so much! I have noted it and sent the details on WhatsApp. Have a good day.",
+  },
+  later: {
+    hinglish: "Koi baat nahi. Main aapko 3 din baad dobara yaad dila doongi. Agar kisht mein dena ho to bataiye, school se baat karwa doongi.",
+    hindi: "कोई बात नहीं। मैं तीन दिन बाद फिर याद दिला दूँगी। किश्तों में देना हो तो बताइए, विद्यालय से बात करवा दूँगी।",
+    english: "No problem. I will remind you again in 3 days. If you would like to pay in instalments, I can connect you to the school.",
+  },
+  human: {
+    hinglish: "Bilkul. Main abhi aapki call school ke accounts office ko transfer kar rahi hoon. Kripya line par bane rahiye.",
+    hindi: "बिल्कुल। मैं अभी आपकी कॉल विद्यालय के कार्यालय को ट्रांसफ़र कर रही हूँ। कृपया लाइन पर बने रहिए।",
+    english: "Of course. I am transferring your call to the school office now. Please stay on the line.",
+  },
+};
+const LATER_PARENT: Record<CallLang, string> = {
+  hinglish: "Abhi thoda time chahiye, baad mein karta hoon.",
+  hindi: "अभी थोड़ा समय चाहिए, बाद में करता हूँ।",
+  english: "I need a little time, I will do it later.",
+};
+const HUMAN_PARENT: Record<CallLang, string> = {
+  hinglish: "Kisi insaan se baat karwa dijiye.",
+  hindi: "किसी व्यक्ति से बात करवा दीजिए।",
+  english: "Please connect me to a person.",
+};
+
+export function replies(purpose: CallPurpose, lang: CallLang): Reply[] {
+  return [
+    { kind: "yes", parent: YES_PARENT[purpose][lang], ai: AI.yes[lang], outcome: YES_OUTCOME[purpose] },
+    { kind: "later", parent: LATER_PARENT[lang], ai: AI.later[lang], outcome: "Needs more time • follow-up call scheduled in 3 days" },
+    { kind: "human", parent: HUMAN_PARENT[lang], ai: AI.human[lang], outcome: "Asked for a person • transferred to the school office" },
+  ];
+}
+
+/** Speech voice language for the browser preview. Hinglish reads best with an Indian English voice. */
+export const SPEECH_LANG: Record<CallLang, string> = { hinglish: "en-IN", hindi: "hi-IN", english: "en-IN" };

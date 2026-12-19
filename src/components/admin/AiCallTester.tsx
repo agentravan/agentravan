@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { PhoneCall, RotateCcw } from "lucide-react";
+import { MonitorPlay, PhoneCall, RotateCcw } from "lucide-react";
+import { CallPreview } from "./CallPreview";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Input, Label, Select } from "@/components/ui/primitives";
 import { useSchool } from "@/context/SchoolContext";
@@ -36,6 +37,8 @@ export function AiCallTester({ connected }: { connected: boolean }) {
   const [edited, setEdited] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [note, setNote] = React.useState<{ ok: boolean; text: string } | null>(null);
+  const [preview, setPreview] = React.useState(false);
+  const current = options.find((x) => x.s.id === studentId) ?? options[0];
 
   const template = React.useMemo(() => {
     const o = options.find((x) => x.s.id === studentId) ?? options[0];
@@ -111,8 +114,14 @@ export function AiCallTester({ connected }: { connected: boolean }) {
               </Select>
             </div>
           </div>
+          <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 p-3">
+            <p className="text-[12.5px] text-sky-100">Show the AI call to a school right here: a phone-style call plays in this browser with the voice speaking the script. Free, works any time, no phone line needed.</p>
+            <Button className="mt-2" variant="secondary" disabled={script.trim().length < 20} onClick={() => setPreview(true)}>
+              <MonitorPlay /> Preview call in browser
+            </Button>
+          </div>
           <div>
-            <Label htmlFor="call-phone">Ring this number</Label>
+            <Label htmlFor="call-phone">Or ring a real phone (needs a calling tool in Pabbly)</Label>
             <Input
               id="call-phone"
               inputMode="numeric"
@@ -165,6 +174,15 @@ export function AiCallTester({ connected }: { connected: boolean }) {
           <p className="mt-1 text-right text-[11px] text-slate-500">{script.length}/1500 • edit freely; changing the dropdowns writes a new script until you edit it</p>
         </div>
       </div>
+      <CallPreview
+        open={preview}
+        onClose={() => setPreview(false)}
+        script={script}
+        purpose={purpose}
+        lang={lang}
+        parentName={current?.s.parentName ?? "Parent"}
+        school={SCHOOL.name}
+      />
     </Card>
   );
 }
