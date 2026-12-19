@@ -5,6 +5,7 @@ import { Banknote, CalendarDays, Download, IndianRupee, Users } from "lucide-rea
 import { GlassButton, GlassKpi, KpiRow, Panel } from "@/components/shell/Glass";
 import { useScrollToHash } from "@/components/shell/useHash";
 import { usePerms } from "@/components/shared/usePerms";
+import { useDemoState } from "@/components/shared/useDemoState";
 import { Pill, Table } from "@/components/erp/ui";
 import { SEED_LEAVES, STAFF, ddmmyyyy, payslip, type LeaveReq } from "@/data/erpData";
 import { downloadBlob, formatINR } from "@/lib/utils";
@@ -14,9 +15,9 @@ const MONTH = "December 2026";
 export default function HrPage() {
   useScrollToHash();
   const { can } = usePerms();
-  const [leaves, setLeaves] = React.useState<LeaveReq[]>(SEED_LEAVES);
-  const [lop, setLop] = React.useState<Record<string, number>>({});
-  const [run, setRun] = React.useState(false);
+  const [leaves, setLeaves] = useDemoState<LeaveReq[]>("hr.leaves", SEED_LEAVES);
+  const [lop, setLop] = useDemoState<Record<string, number>>("hr.lop", {});
+  const [run, setRun] = useDemoState("hr.payrollRun", false);
   const slips = STAFF.map((s) => ({ s, p: payslip(s.basic, lop[s.id] ?? 0) }));
   const totalNet = slips.reduce((a, x) => a + x.p.net, 0);
   const totalGross = slips.reduce((a, x) => a + x.p.gross, 0);

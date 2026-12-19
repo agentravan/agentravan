@@ -5,6 +5,7 @@ import { AlertTriangle, BookCheck, BookOpen, Download, Library, Undo2 } from "lu
 import { GlassButton, GlassKpi, KpiRow, Panel } from "@/components/shell/Glass";
 import { useScrollToHash } from "@/components/shell/useHash";
 import { usePerms } from "@/components/shared/usePerms";
+import { useDemoState } from "@/components/shared/useDemoState";
 import { Field, Pill, Table, inputCls } from "@/components/erp/ui";
 import { DEMO_TODAY } from "@/data/mockSchoolData";
 import { BOOKS, FINE_PER_DAY, SEED_LOANS, ddmmyyyy, type Loan } from "@/data/erpData";
@@ -15,7 +16,7 @@ const title = (acc: string) => BOOKS.find((b) => b.acc === acc)?.title ?? acc;
 export default function LibraryPage() {
   useScrollToHash();
   const { can } = usePerms();
-  const [loans, setLoans] = React.useState<Loan[]>(SEED_LOANS);
+  const [loans, setLoans] = useDemoState<Loan[]>("library.loans", SEED_LOANS);
   const [msg, setMsg] = React.useState("");
   const late = loans.map((l) => ({ ...l, days: Math.max(0, daysBetween(l.due, DEMO_TODAY)) })).filter((l) => l.days > 0);
   const fines = late.reduce((a, l) => a + l.days * FINE_PER_DAY, 0);

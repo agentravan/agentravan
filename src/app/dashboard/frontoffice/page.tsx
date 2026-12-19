@@ -5,6 +5,7 @@ import { Contact, LogOut, MessageSquare, PhoneCall, UserPlus, Users } from "luci
 import { GlassButton, GlassKpi, KpiRow, Panel } from "@/components/shell/Glass";
 import { useScrollToHash } from "@/components/shell/useHash";
 import { usePerms } from "@/components/shared/usePerms";
+import { useDemoState } from "@/components/shared/useDemoState";
 import { Field, NoPerm, Pill, Table, inputCls } from "@/components/erp/ui";
 import { SEED_CALLS, SEED_ENQUIRIES, SEED_VISITORS, ddmmyyyy, type EnquiryStage, type Visitor } from "@/data/erpData";
 
@@ -15,8 +16,8 @@ const now = () => new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minu
 export default function FrontOfficePage() {
   useScrollToHash();
   const { can } = usePerms();
-  const [visitors, setVisitors] = React.useState<Visitor[]>(SEED_VISITORS);
-  const [enquiries, setEnquiries] = React.useState(SEED_ENQUIRIES);
+  const [visitors, setVisitors] = useDemoState<Visitor[]>("frontoffice.visitors", SEED_VISITORS);
+  const [enquiries, setEnquiries] = useDemoState("frontoffice.enquiries", SEED_ENQUIRIES);
   const inside = visitors.filter((v) => !v.outAt).length;
   const open = enquiries.filter((e) => e.stage !== "Admitted" && e.stage !== "Lost").length;
 

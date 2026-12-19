@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { resetDemoState } from "@/components/shared/useDemoState";
 import {
   BUDGETS,
   DEFAULT_REMINDER_STEPS,
@@ -943,6 +944,7 @@ export function SchoolProvider({ children }: { children: React.ReactNode }) {
 
   const resetDemo = React.useCallback(() => {
     setState((prev) => ({ ...initialState(), role: prev.role, skipIntro: prev.skipIntro }));
+    resetDemoState();
   }, []);
 
   const value: SchoolContextValue = {

@@ -5,6 +5,7 @@ import { BedDouble, Check, ClipboardCheck, ShieldCheck, Utensils, X } from "luci
 import { GlassButton, GlassKpi, KpiRow, Panel } from "@/components/shell/Glass";
 import { useScrollToHash } from "@/components/shell/useHash";
 import { usePerms } from "@/components/shared/usePerms";
+import { useDemoState } from "@/components/shared/useDemoState";
 import { Pill, Table } from "@/components/erp/ui";
 import { MESS_MENU, ROOMS, SEED_OUTPASS, ddmmyyyy, type Outpass } from "@/data/erpData";
 import { cn } from "@/lib/utils";
@@ -14,9 +15,9 @@ const RESIDENTS = ROOMS.flatMap((r) => r.occupants.map((name) => ({ name, room: 
 export default function HostelPage() {
   useScrollToHash();
   const { can } = usePerms();
-  const [present, setPresent] = React.useState<Record<string, boolean>>({});
-  const [passes, setPasses] = React.useState<Outpass[]>(SEED_OUTPASS);
-  const [saved, setSaved] = React.useState("");
+  const [present, setPresent] = useDemoState<Record<string, boolean>>("hostel.rollcall", {});
+  const [passes, setPasses] = useDemoState<Outpass[]>("hostel.outpass", SEED_OUTPASS);
+  const [saved, setSaved] = useDemoState("hostel.rollcallSaved", "");
   const beds = ROOMS.reduce((a, r) => a + r.beds, 0);
   const marked = Object.keys(present).length;
   const absent = Object.values(present).filter((v) => !v).length;
