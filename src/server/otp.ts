@@ -29,7 +29,7 @@ export type SendResult =
   | { ok: false; error: "delivery_failed" };
 
 /** Showcase links have no SMS provider: say so plainly instead of a generic failure. */
-export const SHOWCASE_NO_SMS = "SMS OTP is not configured on this demo link. Add an OTP provider to enable it.";
+export const SHOWCASE_NO_SMS = "This demo link cannot send SMS codes. Please sign in with a demo login and the demo password shared by TeamWork.";
 
 /**
  * Creates a challenge, stores only an HMAC of the code, and delivers it.

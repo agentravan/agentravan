@@ -219,6 +219,22 @@ export function LoginCard({ onSuccess, onRequestAccess }: { onSuccess: (home: st
           <p className="text-[13px] text-white/90">
             Enter your login ID or registered mobile. We will send a one-time code to the mobile on record.
           </p>
+          {SHOW_DEMO_LOGINS ? (
+            <Msg tone="info">
+              This is a demo link, so SMS codes are switched off and activation or password reset will not work here.{" "}
+              <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() => {
+                  go("credentials");
+                  setDemoOpen(true);
+                }}
+              >
+                Use a demo login
+              </button>{" "}
+              with the demo password shared by TeamWork.
+            </Msg>
+          ) : null}
           <Field icon={<Smartphone className="size-3.5" />}>
             <Input
               aria-label="Login ID or registered mobile"
