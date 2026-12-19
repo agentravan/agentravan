@@ -24,6 +24,7 @@ import {
   UserPlus,
   Users,
   Wallet,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 import type { AppRole } from "@/lib/security/rbac";
@@ -67,6 +68,7 @@ export const NAV: Record<AppRole, { title: string; items: NavItem[] }> = {
       { label: "Parent Access", hash: "access", icon: UserPlus },
       { label: "DPDP Consent", hash: "consent", icon: ShieldCheck },
       { label: "Circulars & Notices", hash: "circulars", icon: Megaphone },
+      { label: "Automations (Pabbly)", hash: "automations", icon: Workflow },
       { label: "Settings", hash: "settings", icon: Settings },
     ],
   },

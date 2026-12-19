@@ -95,6 +95,8 @@ export default function SuperAdminPage() {
 }
 
 function UsersTab() {
+  const { policy } = useSession();
+  const showcase = Boolean(policy.showcase);
   const [users, setUsers] = React.useState<PublicUser[] | null>(null);
   const [msg, setMsg] = React.useState("");
   const [error, setError] = React.useState("");
@@ -124,11 +126,16 @@ function UsersTab() {
         studentId: f.get("studentId") ?? "",
         classKey: f.get("classKey") ?? "",
         busNumber: f.get("busNumber") ?? "",
+        password: showcase ? (f.get("password") ?? "") : undefined,
       },
     });
     if (!r.ok) return setError(r.data.error ?? "Could not create user");
     form.reset();
-    setMsg(`${r.data.user.loginId} created. They activate it themselves: Login › First-time login › OTP › set password.`);
+    setMsg(
+      r.data.user.status === "active"
+        ? `${r.data.user.loginId} is ready. Sign out and log in with this ID and the password you set.`
+        : `${r.data.user.loginId} created. They activate it themselves: Login › First-time login › OTP › set password.`,
+    );
     void load();
   }
 
@@ -141,7 +148,14 @@ function UsersTab() {
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_2fr]">
       <Card className="self-start">
-        <CardHeader title="Create account" description="No password is set here. The person verifies their mobile by OTP and chooses their own." />
+        <CardHeader
+          title="Create account"
+          description={
+            showcase
+              ? "Demo link: set a starting password so the new account works straight away."
+              : "No password is set here. The person verifies their mobile by OTP and chooses their own."
+          }
+        />
         <form onSubmit={create} className="space-y-3 p-4">
           <div>
             <Label htmlFor="u-role">Role</Label>
@@ -183,6 +197,15 @@ function UsersTab() {
             <div>
               <Label htmlFor="u-class">Class (optional)</Label>
               <Input id="u-class" name="classKey" className="font-mono uppercase" placeholder="8-B" />
+            </div>
+          ) : null}
+          {showcase ? (
+            <div>
+              <Label htmlFor="u-password">Starting password (demo link only)</Label>
+              <Input id="u-password" name="password" type="password" autoComplete="new-password" required />
+              <p className="mt-1 text-[11px] text-slate-400">
+                12+ characters with upper and lower case, a number and a symbol. On a real school link the person sets their own password by OTP instead.
+              </p>
             </div>
           ) : null}
           <Button type="submit" className="w-full">

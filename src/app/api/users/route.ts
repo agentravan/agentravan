@@ -1,5 +1,8 @@
 import { getSeed } from "@/data/mockSchoolData";
+import { passwordProblems } from "@/lib/security/passwordPolicy";
 import { isRole } from "@/lib/security/rbac";
+import { hashPassword } from "@/server/crypto";
+import { config } from "@/server/env";
 import { audit } from "@/server/audit";
 import { HttpError, clientIp, json, readJson, requireSession, route, str } from "@/server/http";
 import { UserConflictError, createUser, listUsers, toPublic } from "@/server/users";
@@ -40,6 +43,16 @@ export const POST = route(async (req: Request) => {
   if (role === "teacher" && classKey && !/^(1[0-2]|[1-9])-[ABC]$/.test(classKey)) throw new HttpError(422, "Class must look like 8-B");
   if (role === "driver" && !(Number.isInteger(busNumber) && busNumber >= 1 && busNumber <= 50)) throw new HttpError(422, "Drivers need a bus number");
 
+  // Showcase link only: the creator may set a starting password so a visitor can try the new
+  // account at once (no SMS provider exists there). Real deployments always use OTP activation.
+  const password = typeof b.password === "string" ? b.password : "";
+  let passwordHash: string | undefined;
+  if (config.showcase && password) {
+    const problems = passwordProblems(password, { loginId, mobile, name });
+    if (problems.length) throw new HttpError(422, problems.join(" "));
+    passwordHash = await hashPassword(password);
+  }
+
   try {
     const u = await createUser({
       loginId,
@@ -49,10 +62,11 @@ export const POST = route(async (req: Request) => {
       studentId: role === "parent" ? studentId : undefined,
       classKey: role === "teacher" && classKey ? classKey : undefined,
       busNumber: role === "driver" ? busNumber : undefined,
-      status: "pending_activation",
+      passwordHash,
+      status: passwordHash ? "active" : "pending_activation",
       createdBy: actor.id,
     });
-    await audit("user.created", actor.id, clientIp(), `${u.id} ${role} ${loginId}`);
+    await audit("user.created", actor.id, clientIp(), `${u.id} ${role} ${loginId}${passwordHash ? " showcase-active" : ""}`);
     return json({ user: toPublic(u) }, 201);
   } catch (e) {
     if (e instanceof UserConflictError) throw new HttpError(409, e.message);

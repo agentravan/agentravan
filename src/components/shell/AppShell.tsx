@@ -3,7 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, ChevronDown, LogOut, Menu, RotateCcw, X } from "lucide-react";
+import { Bell, ChevronDown, LogOut, Menu, RotateCcw, Shuffle, X } from "lucide-react";
+import { api } from "@/lib/api";
 import { LogoMark } from "@/components/shared/Logo";
 import { useSchool } from "@/context/SchoolContext";
 import { useSession } from "@/context/SessionContext";
@@ -225,9 +226,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
         <main className="px-3 pb-10 pt-4 sm:px-4">
           {policy.showcase ? (
-            <p className="mb-3 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3 py-2 text-[12px] text-amber-100">
-              Demo link: synthetic school data. The weekly SMS OTP step is switched off here because no SMS provider is connected.
-            </p>
+            <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-amber-300/30 bg-amber-400/10 px-3 py-2 text-[12px] text-amber-100">
+              <p className="min-w-[14rem] flex-1">
+                Demo link: synthetic school data. The weekly SMS OTP step is switched off here because no SMS provider is connected.
+              </p>
+              {user.id.startsWith("USR-DEMO-") ? <DemoRoleSwitch current={user.role} /> : null}
+            </div>
           ) : null}
           {children}
         </main>
@@ -251,5 +255,51 @@ function LiveChip() {
       <span className="size-2 animate-pulse rounded-full bg-emerald-400" />
       <span className="hidden md:inline">{date} |</span> <span className="font-mono">{time}</span>
     </span>
+  );
+}
+
+const DEMO_ROLES: { role: AppRole; label: string }[] = [
+  { role: "superadmin", label: "Super Admin" },
+  { role: "trustee", label: "Principal" },
+  { role: "admin", label: "Admin / Accounts" },
+  { role: "teacher", label: "Teacher" },
+  { role: "driver", label: "Driver" },
+  { role: "parent", label: "Parent" },
+];
+
+/** Showcase only: signs in as another seeded demo account (the server checks it is a demo link). */
+function DemoRoleSwitch({ current }: { current: AppRole }) {
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState("");
+  async function go(role: string) {
+    if (!role || role === current) return;
+    setBusy(true);
+    setErr("");
+    const r = await api<{ home: string }>("/api/demo/switch", { body: { role } });
+    if (r.ok) window.location.href = r.data.home;
+    else {
+      setBusy(false);
+      setErr(r.data.error ?? "Could not switch");
+    }
+  }
+  return (
+    <label className="relative inline-flex items-center gap-1.5">
+      <Shuffle className="size-3.5" aria-hidden />
+      <span>Try another role</span>
+      <select
+        className="h-8 rounded-lg border border-amber-200/30 bg-[#0F172A]/70 px-2 text-[12px] text-amber-50"
+        value={current}
+        disabled={busy}
+        onChange={(e) => void go(e.target.value)}
+        aria-label="Switch demo role"
+      >
+        {DEMO_ROLES.map((r) => (
+          <option key={r.role} value={r.role}>
+            {r.label}
+          </option>
+        ))}
+      </select>
+      {err ? <span className="text-overdue-200">{err}</span> : null}
+    </label>
   );
 }

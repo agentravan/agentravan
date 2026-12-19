@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, FileSpreadsheet, LayoutDashboard, Megaphone, Settings2, ShieldCheck, UserPlus } from "lucide-react";
+import { BellRing, Workflow, FileSpreadsheet, LayoutDashboard, Megaphone, Settings2, ShieldCheck, UserPlus } from "lucide-react";
 import { useEnsureRole } from "@/components/shared/useEnsureRole";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/radix";
 import { StudentMaster } from "@/components/admin/StudentMaster";
@@ -10,6 +10,7 @@ import { ReceiptsTally } from "@/components/admin/ReceiptsTally";
 import { ConsentRegister } from "@/components/admin/ConsentRegister";
 import { Circulars } from "@/components/admin/Circulars";
 import { GateSettings } from "@/components/admin/GateSettings";
+import { PabblyHub } from "@/components/admin/PabblyHub";
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { ParentRequestQueue } from "@/components/shared/ParentRequestQueue";
 import { useRegistrations } from "@/components/shared/useRegistrations";
@@ -17,7 +18,7 @@ import { useHash } from "@/components/shell/useHash";
 import { Badge } from "@/components/ui/primitives";
 import { useSchool } from "@/context/SchoolContext";
 
-const TABS = ["overview", "fees", "tally", "access", "consent", "circulars", "settings"];
+const TABS = ["overview", "fees", "tally", "access", "consent", "circulars", "automations", "settings"];
 
 export default function AdminPage() {
   useEnsureRole("admin");
@@ -52,6 +53,9 @@ export default function AdminPage() {
         <TabsTrigger value="circulars">
           <Megaphone /> Circulars
         </TabsTrigger>
+        <TabsTrigger value="automations">
+          <Workflow /> Automations
+        </TabsTrigger>
         <TabsTrigger value="settings">
           <Settings2 /> Settings
         </TabsTrigger>
@@ -77,6 +81,9 @@ export default function AdminPage() {
       </TabsContent>
       <TabsContent value="circulars" className="pt-4">
         <Circulars />
+      </TabsContent>
+      <TabsContent value="automations" className="pt-4">
+        <PabblyHub />
       </TabsContent>
       <TabsContent value="settings" className="pt-4">
         <GateSettings />

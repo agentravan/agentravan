@@ -19,7 +19,10 @@ export type AuditEvent =
   | "registration.decision"
   | "registration.provisioned"
   | "access.denied"
-  | "ratelimit.hit";
+  | "ratelimit.hit"
+  | "integration.updated"
+  | "integration.sent"
+  | "demo.switch";
 
 export interface AuditEntry {
   at: string;
