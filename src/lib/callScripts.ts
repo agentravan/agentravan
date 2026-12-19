@@ -229,3 +229,84 @@ export function liveReply(purpose: CallPurpose, lang: CallLang, intent: Intent):
   const end = intent === "yes" || intent === "wrong" || intent === "bye" || intent === "human" || intent === "later";
   return { ai: LIVE_AI[intent][lang], end, outcome: intent === "yes" ? YES_OUTCOME[purpose] : LIVE_OUTCOME[intent] };
 }
+
+/* ------------------------------------------------------------------ */
+/* Human-style call flow: greet and confirm, then the reason, then ask  */
+/* ------------------------------------------------------------------ */
+
+export interface CallFlow {
+  greet: string;
+  intro: string[];
+  ask: string;
+  confirmReplies: { yes: string; wrong: string };
+  wrongReply: string;
+}
+
+type FlowTpl = (v: CallVars) => { intro: string[]; ask: string };
+const FLOW: Record<CallPurpose, Record<CallLang, FlowTpl>> = {
+  fee_late: {
+    hinglish: (v) => ({ intro: [`Achha ji, dhanyavaad.`, `Main ${v.student} ki fees ke baare mein call kar rahi thi.`, `Unki ${v.amount} ki fees ${v.dueDate} se pending hai.`], ask: `Kya aap is hafte payment kar payenge?` }),
+    hindi: (v) => ({ intro: [`जी, धन्यवाद।`, `मैं ${v.student} की फ़ीस के बारे में फ़ोन कर रही थी।`, `उनकी ${v.amount} की फ़ीस ${v.dueDate} से बाकी है।`], ask: `क्या आप इस सप्ताह भुगतान कर पाएँगे?` }),
+    english: (v) => ({ intro: [`Thank you.`, `I'm calling about ${v.student}'s school fee.`, `${v.amount} has been pending since ${v.dueDate}.`], ask: `Would you be able to pay this week?` }),
+  },
+  fee_due_soon: {
+    hinglish: (v) => ({ intro: [`Achha ji, dhanyavaad.`, `Bas ek chhota sa reminder tha.`, `${v.student} ki agli fees ${v.amount}, ${v.dueDate} tak deni hai.`], ask: `Kya main aapko UPI link WhatsApp par bhej doon?` }),
+    hindi: (v) => ({ intro: [`जी, धन्यवाद।`, `बस एक छोटा सा अनुस्मारक था।`, `${v.student} की अगली फ़ीस ${v.amount}, ${v.dueDate} तक देनी है।`], ask: `क्या मैं आपको भुगतान लिंक व्हाट्सऐप पर भेज दूँ?` }),
+    english: (v) => ({ intro: [`Thank you.`, `Just a quick reminder.`, `${v.student}'s next fee of ${v.amount} is due by ${v.dueDate}.`], ask: `Shall I send the UPI link on WhatsApp?` }),
+  },
+  absent: {
+    hinglish: (v) => ({ intro: [`Achha ji, dhanyavaad.`, `${v.student} aaj school nahi aaye.`], ask: `Sab theek hai na? Kya woh kal aa jayenge?` }),
+    hindi: (v) => ({ intro: [`जी, धन्यवाद।`, `${v.student} आज विद्यालय नहीं आए।`], ask: `सब ठीक है न? क्या वे कल आएँगे?` }),
+    english: (v) => ({ intro: [`Thank you.`, `${v.student} was absent from school today.`], ask: `Is everything alright? Will they come tomorrow?` }),
+  },
+  ptm: {
+    hinglish: (v) => ({ intro: [`Achha ji, dhanyavaad.`, `${v.date} ko school mein parent-teacher meeting hai.`, `Subah 9 se 12 baje tak, ${v.student} ki progress par baat hogi.`], ask: `Kya aap aa payenge?` }),
+    hindi: (v) => ({ intro: [`जी, धन्यवाद।`, `${v.date} को विद्यालय में अभिभावक-शिक्षक बैठक है।`, `सुबह 9 से 12 बजे तक।`], ask: `क्या आप आ पाएँगे?` }),
+    english: (v) => ({ intro: [`Thank you.`, `There's a parent-teacher meeting on ${v.date}.`, `It's from 9 to 12, about ${v.student}'s progress.`], ask: `Will you be able to come?` }),
+  },
+  admission_followup: {
+    hinglish: () => ({ intro: [`Achha ji, dhanyavaad.`, `Aapne admission ke liye enquiry ki thi.`], ask: `Kya aap ek baar campus dekhne aana chahenge?` }),
+    hindi: () => ({ intro: [`जी, धन्यवाद।`, `आपने प्रवेश के लिए पूछताछ की थी।`], ask: `क्या आप एक बार विद्यालय देखने आना चाहेंगे?` }),
+    english: () => ({ intro: [`Thank you.`, `You had enquired about admission.`], ask: `Would you like to visit the campus once?` }),
+  },
+  event: {
+    hinglish: (v) => ({ intro: [`Achha ji, dhanyavaad.`, `${v.date} ko school ka annual function hai.`, `${v.student} bhi perform kar rahe hain.`], ask: `Kya aap aayenge?` }),
+    hindi: (v) => ({ intro: [`जी, धन्यवाद।`, `${v.date} को विद्यालय का वार्षिकोत्सव है।`], ask: `क्या आप आएँगे?` }),
+    english: (v) => ({ intro: [`Thank you.`, `Our annual function is on ${v.date}.`, `${v.student} is performing.`], ask: `Will you be able to come?` }),
+  },
+  exam: {
+    hinglish: (v) => ({ intro: [`Achha ji, dhanyavaad.`, `${v.student} ke exams ${v.date} se shuru ho rahe hain.`, `Date sheet WhatsApp par bhej di hai.`], ask: `Kya aapko date sheet mil gayi?` }),
+    hindi: (v) => ({ intro: [`जी, धन्यवाद।`, `${v.student} की परीक्षाएँ ${v.date} से शुरू हो रही हैं।`], ask: `क्या आपको तिथि-पत्र मिल गया?` }),
+    english: (v) => ({ intro: [`Thank you.`, `${v.student}'s exams start on ${v.date}.`, `The date sheet is on WhatsApp.`], ask: `Have you received it?` }),
+  },
+};
+
+const GREET: Record<CallLang, (v: CallVars) => string> = {
+  hinglish: (v) => `Namaste ji! Main Neha bol rahi hoon, ${v.school} se. Kya meri baat ${v.parent} ji se ho rahi hai?`,
+  hindi: (v) => `नमस्ते जी! मैं नेहा बोल रही हूँ, ${v.school} से। क्या मेरी बात ${v.parent} जी से हो रही है?`,
+  english: (v) => `Hello! This is Neha from ${v.school}. Am I speaking with ${v.parent}?`,
+};
+const CONFIRM_REPLIES: Record<CallLang, { yes: string; wrong: string }> = {
+  hinglish: { yes: "Haan ji, bol raha hoon.", wrong: "Nahi, galat number hai." },
+  hindi: { yes: "हाँ जी, बोल रहा हूँ।", wrong: "नहीं, गलत नंबर है।" },
+  english: { yes: "Yes, speaking.", wrong: "No, wrong number." },
+};
+
+/** Splits an edited script into short spoken pieces. */
+export function toSentences(text: string): string[] {
+  return text
+    .split(/(?<=[.?!।])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function callFlow(purpose: CallPurpose, lang: CallLang, v: CallVars, customScript?: string): CallFlow {
+  const f = FLOW[purpose][lang](v);
+  return {
+    greet: GREET[lang](v),
+    intro: customScript ? toSentences(customScript) : f.intro,
+    ask: f.ask,
+    confirmReplies: CONFIRM_REPLIES[lang],
+    wrongReply: LIVE_AI.wrong[lang],
+  };
+}

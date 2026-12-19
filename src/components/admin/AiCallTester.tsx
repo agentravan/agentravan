@@ -7,15 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, Input, Label, Select } from "@/components/ui/primitives";
 import { useSchool } from "@/context/SchoolContext";
 import { api } from "@/lib/api";
-import { CALL_LANGS, CALL_PURPOSES, callScript, type CallLang, type CallPurpose } from "@/lib/callScripts";
+import { CALL_LANGS, CALL_PURPOSES, callFlow, callScript, type CallLang, type CallPurpose, type CallVars } from "@/lib/callScripts";
 import { SCHOOL, classLabel } from "@/data/mockSchoolData";
-import { ddmmyyyy } from "@/data/erpData";
 import { formatINR } from "@/lib/utils";
 
 const inDays = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
-  return ddmmyyyy(d.toISOString());
+  // Spoken form ("9 December") sounds natural on a call; 09/12/2026 does not.
+  return d.toLocaleDateString("en-IN", { day: "numeric", month: "long" });
 };
 
 /** Lets the school hear the AI calling feature on its own phone. */
@@ -40,11 +40,11 @@ export function AiCallTester({ connected }: { connected: boolean }) {
   const [preview, setPreview] = React.useState(false);
   const current = options.find((x) => x.s.id === studentId) ?? options[0];
 
-  const template = React.useMemo(() => {
+  const vars = React.useMemo<CallVars>(() => {
     const o = options.find((x) => x.s.id === studentId) ?? options[0];
     const amount = o && (o.st.kind === "overdue" || o.st.kind === "due") ? o.st.amount : 18500;
     const daysLate = o && o.st.kind === "overdue" ? o.st.days : 10;
-    return callScript(purpose, lang, {
+    return {
       school: SCHOOL.name,
       parent: o?.s.parentName.split(" ")[0] ?? "Abhibhavak",
       student: o?.s.name.split(" ")[0] ?? "aapke bachche",
@@ -52,8 +52,9 @@ export function AiCallTester({ connected }: { connected: boolean }) {
       amount: formatINR(amount),
       dueDate: purpose === "fee_late" ? inDays(-daysLate) : inDays(10),
       date: purpose === "absent" ? inDays(0) : inDays(7),
-    });
-  }, [purpose, lang, studentId, options]);
+    };
+  }, [purpose, studentId, options]);
+  const template = React.useMemo(() => callScript(purpose, lang, vars), [purpose, lang, vars]);
 
   const [script, setScript] = React.useState(template);
   React.useEffect(() => {
@@ -182,7 +183,7 @@ export function AiCallTester({ connected }: { connected: boolean }) {
       <CallPreview
         open={preview}
         onClose={() => setPreview(false)}
-        script={script}
+        flow={callFlow(purpose, lang, vars, edited ? script : undefined)}
         purpose={purpose}
         lang={lang}
         parentName={current?.s.parentName ?? "Parent"}

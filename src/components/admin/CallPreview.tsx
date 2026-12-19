@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Bot, Mic, MicOff, Phone, PhoneOff, User, Volume2, VolumeX } from "lucide-react";
-import { SPEECH_LANG, detectIntent, liveReply, replies, type CallLang, type CallPurpose, type Reply } from "@/lib/callScripts";
+import { SPEECH_LANG, detectIntent, liveReply, replies, type CallFlow, type CallLang, type CallPurpose, type Reply } from "@/lib/callScripts";
 
 /* Minimal typing for the browser's Web Speech recognition (Chrome/Edge expose it as webkitSpeechRecognition). */
 interface SpeechRec {
@@ -37,7 +37,7 @@ interface Line {
 export function CallPreview({
   open,
   onClose,
-  script,
+  flow,
   purpose,
   lang,
   parentName,
@@ -45,7 +45,7 @@ export function CallPreview({
 }: {
   open: boolean;
   onClose: () => void;
-  script: string;
+  flow: CallFlow;
   purpose: CallPurpose;
   lang: CallLang;
   parentName: string;
@@ -60,6 +60,9 @@ export function CallPreview({
   const [listening, setListening] = React.useState(false);
   const [micNote, setMicNote] = React.useState("");
   const turnsRef = React.useRef(0);
+  const [phase, setPhase] = React.useState<"confirm" | "main">("confirm");
+  const phaseRef = React.useRef(phase);
+  phaseRef.current = phase;
   const recRef = React.useRef<SpeechRec | null>(null);
   const stageRef = React.useRef(stage);
   stageRef.current = stage;
@@ -67,28 +70,34 @@ export function CallPreview({
   const canListen = getRecognition() !== null;
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
+  /** Speaks short pieces one after another with a small human pause between them. */
   const speak = React.useCallback(
-    (text: string, after?: () => void) => {
-      if (!canSpeak || !sound) {
+    (text: string | string[], after?: () => void) => {
+      const parts = (Array.isArray(text) ? text : [text]).filter(Boolean);
+      if (!canSpeak || !sound || parts.length === 0) {
         after?.();
         return;
       }
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = SPEECH_LANG[lang];
-      const voice = window.speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith(u.lang));
-      if (voice) u.voice = voice;
-      u.rate = 0.95;
-      u.onstart = () => setSpeaking(true);
-      u.onend = () => {
-        setSpeaking(false);
-        after?.();
+      const voice = window.speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-").startsWith(SPEECH_LANG[lang]));
+      setSpeaking(true);
+      const next = (i: number) => {
+        if (i >= parts.length) {
+          setSpeaking(false);
+          after?.();
+          return;
+        }
+        const u = new SpeechSynthesisUtterance(parts[i]);
+        u.lang = SPEECH_LANG[lang];
+        if (voice) u.voice = voice;
+        u.rate = 1;
+        u.pitch = 1.05;
+        const go = () => window.setTimeout(() => next(i + 1), 280);
+        u.onend = go;
+        u.onerror = go;
+        window.speechSynthesis.speak(u);
       };
-      u.onerror = () => {
-        setSpeaking(false);
-        after?.();
-      };
-      window.speechSynthesis.speak(u);
+      next(0);
     },
     [canSpeak, sound, lang],
   );
@@ -101,6 +110,7 @@ export function CallPreview({
     setOutcome("");
     setSecs(0);
     setMicNote("");
+    setPhase("confirm");
     turnsRef.current = 0;
     return () => {
       recRef.current?.abort();
@@ -127,8 +137,28 @@ export function CallPreview({
 
   function answer() {
     setStage("talking");
-    setLines([{ who: "ai", text: script }]);
-    speak(script, () => listen());
+    setPhase("confirm");
+    setLines([{ who: "ai", text: flow.greet }]);
+    speak(flow.greet, () => listen());
+  }
+
+  /** After the greeting: confirm the right person, then give the reason in short pieces and ask one question. */
+  function afterConfirm(text: string) {
+    const intent = detectIntent(text);
+    if (intent === "wrong") {
+      setLines((l) => [...l, { who: "parent", text }, { who: "ai", text: flow.wrongReply }]);
+      setOutcome("Wrong number • marked for correction");
+      speak(flow.wrongReply, () => setStage("ended"));
+      return;
+    }
+    if (intent === "busy") {
+      respond(text);
+      return;
+    }
+    setPhase("main");
+    const said = [...flow.intro, flow.ask];
+    setLines((l) => [...l, { who: "parent", text }, { who: "ai", text: said.join(" ") }]);
+    speak(said, () => listen());
   }
 
   /** Listens once to the visitor's microphone, then answers what they said. */
@@ -145,7 +175,8 @@ export function CallPreview({
       const text = e.results[0]?.[0]?.transcript?.trim() ?? "";
       if (!text) return;
       heard = true;
-      respond(text);
+      if (phaseRef.current === "confirm") afterConfirm(text);
+      else respond(text);
     };
     rec.onerror = (e) => {
       setListening(false);
@@ -178,6 +209,12 @@ export function CallPreview({
 
   function reply(r: Reply) {
     if (stage !== "talking") return;
+    if (phase === "confirm") {
+      recRef.current?.abort();
+      setListening(false);
+      afterConfirm(r.parent);
+      return;
+    }
     recRef.current?.abort();
     setListening(false);
     setLines((l) => [...l, { who: "parent", text: r.parent }, { who: "ai", text: r.ai }]);
@@ -276,11 +313,17 @@ export function CallPreview({
                 <p className="text-[11px] text-amber-200">Voice reply needs Chrome or Edge. Tap a reply instead:</p>
               )}
               <p className="text-[11px] text-slate-400">Or tap a reply:</p>
-              {replies(purpose, lang).map((r) => (
+              {(phase === "confirm"
+                ? [
+                    { kind: "yes", parent: flow.confirmReplies.yes, ai: "", outcome: "" } as Reply,
+                    { kind: "human", parent: flow.confirmReplies.wrong, ai: "", outcome: "" } as Reply,
+                  ]
+                : replies(purpose, lang)
+              ).map((r) => (
                 <button
                   key={r.kind}
                   type="button"
-                  disabled={lines.length > 1 || speaking}
+                  disabled={(phase === "main" && lines.length > 3) || speaking}
                   onClick={() => reply(r)}
                   className="block w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-left text-[13px] text-slate-100 hover:bg-white/10 disabled:opacity-40"
                 >
