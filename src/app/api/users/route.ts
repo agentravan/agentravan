@@ -1,6 +1,6 @@
 import { getSeed } from "@/data/mockSchoolData";
 import { passwordProblems } from "@/lib/security/passwordPolicy";
-import { isRole } from "@/lib/security/rbac";
+import { STUDENT_BOUND, isRole } from "@/lib/security/rbac";
 import { hashPassword } from "@/server/crypto";
 import { config } from "@/server/env";
 import { audit } from "@/server/audit";
@@ -38,8 +38,8 @@ export const POST = route(async (req: Request) => {
   if (!/^[\p{L} .'-]{3,60}$/u.test(name)) throw new HttpError(422, "Enter a valid name");
   if (!/^[A-Za-z0-9._-]{4,32}$/.test(loginId)) throw new HttpError(422, "Login ID: 4–32 letters, digits, dot, dash or underscore");
   if (!/^[6-9]\d{9}$/.test(mobile)) throw new HttpError(422, "Enter a 10-digit Indian mobile number");
-  if (role === "parent" && !getSeed().students.some((s) => s.id === studentId))
-    throw new HttpError(422, "Parent accounts need a valid admission number");
+  if (STUDENT_BOUND.includes(role) && !getSeed().students.some((s) => s.id === studentId))
+    throw new HttpError(422, "Parent and student accounts need a valid admission number");
   if (role === "teacher" && classKey && !/^(1[0-2]|[1-9])-[ABC]$/.test(classKey)) throw new HttpError(422, "Class must look like 8-B");
   if (role === "driver" && !(Number.isInteger(busNumber) && busNumber >= 1 && busNumber <= 50)) throw new HttpError(422, "Drivers need a bus number");
 
@@ -59,7 +59,7 @@ export const POST = route(async (req: Request) => {
       name,
       role,
       mobile,
-      studentId: role === "parent" ? studentId : undefined,
+      studentId: STUDENT_BOUND.includes(role) ? studentId : undefined,
       classKey: role === "teacher" && classKey ? classKey : undefined,
       busNumber: role === "driver" ? busNumber : undefined,
       passwordHash,

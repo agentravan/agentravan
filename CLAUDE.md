@@ -129,7 +129,7 @@ scripts/hash-password.mjs      generates SUPERADMIN_PASSWORD_HASH
 
 ### 4.1 Roles and RBAC (`lib/security/rbac.ts`)
 
-`superadmin`, `trustee` (Principal), `admin` (School Admin / Accountant), `teacher`, `driver` (Transport, bound to one `busNumber`) and `parent`.
+`superadmin`, `trustee` (Principal), `admin` (School Admin / Accountant), `teacher`, `driver` (Transport, bound to one `busNumber`), `parent`, `frontoffice`, `librarian`, `student` (bound to one `studentId`, like a parent), `warden` (Hostel) and `hr` (HR & Payroll).
 
 | Panel | Roles allowed |
 |---|---|
@@ -139,6 +139,13 @@ scripts/hash-password.mjs      generates SUPERADMIN_PASSWORD_HASH
 | `/dashboard/teacher` | teacher, superadmin |
 | `/dashboard/driver` | driver, superadmin |
 | `/dashboard/parent` | parent only (bound to their own child) |
+| `/dashboard/frontoffice` | frontoffice, superadmin |
+| `/dashboard/library` | librarian, superadmin |
+| `/dashboard/student` | student only (bound to their own record) |
+| `/dashboard/hostel` | warden, superadmin |
+| `/dashboard/hr` | hr, superadmin |
+
+**Permission matrix:** `MODULES` × `ACTIONS` (view, create, edit, delete, approve, export) in `rbac.ts`, with `DEFAULT_MATRIX`. The Super Admin edits it in Super Admin › Permissions (`/api/permissions`, stored at `rbac:matrix`). The Super Admin row is fixed. APIs that change server data call `requirePerm(role, module, action)` (`server/permissions.ts`); the Pabbly routes do. In the UI, `usePerms()` hides sidebar modules without `view` and hides buttons; that is cosmetic for the synthetic demo panels.
 
 RBAC is enforced at three points:
 
@@ -211,10 +218,13 @@ OTP providers are set with `OTP_PROVIDER`:
 - **Glass workspace:** `components/shell/AppShell.tsx` puts `theme-glass` on `<body>`. Colours are CSS variables (`globals.css`), so light cards turn into dark glass without per-page edits. The sidebar items are hash links (`#attendance`, `#safety`…) handled by `useHash`.
 - **Driver panel:** route progress, manifest (manual / RFID boarding), SOS and breakdown alerts. Alerts appear on the Principal and Admin panels and the bus position on the Parent panel **when they share the same browser** (demo store is `localStorage`).
 - **Admin onboarding:** an Admin may create `teacher` and `driver` accounts only (`POST /api/users`). Everything else is Super Admin.
+- **Pabbly automations** (Admin › Automations): per-event webhook URLs stored on the server (`integrations:pabbly`), only `https://*.pabbly.com` accepted (SSRF guard), test ping, and fee-recovery batches (WhatsApp/SMS or AI voice call). In DEMO_MODE every phone number in a payload is replaced by `OTP_REDIRECT_TO`.
 - **Showcase mode** (`SHOWCASE_MODE=true` **and** `DEMO_MODE=true`) exists only for a public demo link with no SMS provider:
   - demo accounts are seeded **active** with the shared `SHOWCASE_PASSWORD_HASH` (password never in code);
   - the weekly OTP step is skipped, and a banner says so on every workspace page;
   - all OTP sends (consent, gate pass, activation) refuse with `SHOWCASE_NO_SMS`;
+  - the Super Admin may set a starting password when creating an account, so it is active at once (real links always use OTP activation);
+  - signed-in seeded demo accounts (`USR-DEMO-*`) get a **Try another role** switcher (`/api/demo/switch`); accounts visitors create cannot use it;
   - the in-memory store is allowed on Vercel, so sessions are stateless and state resets per instance.
   - **Never** combine Showcase mode with real families, real staff or a real OTP provider.
 

@@ -1,4 +1,5 @@
 import { audit } from "@/server/audit";
+import { requirePerm } from "@/server/permissions";
 import { HttpError, clientIp, json, readJson, requireSession, route, str } from "@/server/http";
 import { PABBLY_EVENTS, PABBLY_EVENT_LABEL, getPabbly, isPabblyEvent, maskUrl, savePabbly, validPabblyUrl } from "@/server/pabbly";
 
@@ -7,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** Webhook hub: list events and their (masked) Pabbly Connect URLs. */
 export const GET = route(async () => {
-  await requireSession(["admin", "superadmin", "trustee"]);
+  const { user } = await requireSession(["admin", "superadmin", "trustee"]);
+  await requirePerm(user.role, "automations", "view");
   const cfg = await getPabbly();
   return json({
     events: PABBLY_EVENTS.map((e) => {
@@ -28,6 +30,7 @@ export const GET = route(async () => {
 /** Save, enable, disable or remove one event's webhook URL. */
 export const POST = route(async (req: Request) => {
   const { user } = await requireSession(["admin", "superadmin"]);
+  await requirePerm(user.role, "automations", "edit");
   const b = await readJson(req);
   const event = str(b.event, 40);
   const action = str(b.action, 10) || "save";

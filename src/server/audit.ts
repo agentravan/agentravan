@@ -22,7 +22,8 @@ export type AuditEvent =
   | "ratelimit.hit"
   | "integration.updated"
   | "integration.sent"
-  | "demo.switch";
+  | "demo.switch"
+  | "permissions.updated";
 
 export interface AuditEntry {
   at: string;

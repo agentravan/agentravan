@@ -105,7 +105,7 @@ async function ensureBootstrap() {
 async function bootstrap() {
   const store = getStore();
   // One bootstrap per store (Redis key), not per serverless instance.
-  if (!(await store.setNX("bootstrap:v1", new Date().toISOString()))) return;
+  if (!(await store.setNX("bootstrap:v2", new Date().toISOString()))) return;
 
   const sa = config.superAdmin;
   // Showcase: deterministic IDs so every serverless instance agrees on who a session belongs to.
@@ -136,6 +136,11 @@ async function bootstrap() {
       { loginId: "svn.teacher8b", name: "Kavita Malviya", role: "teacher", classKey: "8-B" },
       { loginId: "svn.driver4", name: "Ramesh Yadav", role: "driver", busNumber: 4 },
       { loginId: "PAR-SVN-0412", name: "Rajesh Sharma", role: "parent", studentId: "SVN/2019/0412" },
+      { loginId: "svn.frontdesk", name: "Neha Chouhan", role: "frontoffice" },
+      { loginId: "svn.library", name: "Suresh Pandey", role: "librarian" },
+      { loginId: "STU-SVN-0412", name: "Aarav Sharma", role: "student", studentId: "SVN/2019/0412" },
+      { loginId: "svn.warden", name: "Mahesh Thakur", role: "warden" },
+      { loginId: "svn.hr", name: "Anita Verma", role: "hr" },
     ];
     // Distinct synthetic mobiles derived from the demo number (all OTPs are redirected to it in DEMO_MODE).
     for (const [i, d] of demo.entries()) {

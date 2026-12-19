@@ -14,7 +14,7 @@ export const GET = route(async () => {
       loginId: user.loginId,
       role: user.role,
       roleLabel: ROLE_LABEL[user.role],
-      studentId: user.role === "parent" ? user.studentId : undefined,
+      studentId: user.role === "parent" || user.role === "student" ? user.studentId : undefined,
       classKey: user.classKey,
       busNumber: user.busNumber,
     },

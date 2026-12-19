@@ -1,4 +1,5 @@
 import { audit } from "@/server/audit";
+import { requirePerm } from "@/server/permissions";
 import { HttpError, clientIp, json, readJson, requireSession, route, str } from "@/server/http";
 import { hit } from "@/server/rateLimit";
 import { buildPayload, isPabblyEvent, sampleStudentPayload, sendToPabbly } from "@/server/pabbly";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 /** Sends a sample payload so the school can map fields inside Pabbly. */
 export const POST = route(async (req: Request) => {
   const { user } = await requireSession(["admin", "superadmin"]);
+  await requirePerm(user.role, "automations", "edit");
   const b = await readJson(req);
   const event = str(b.event, 40);
   if (!isPabblyEvent(event)) throw new HttpError(422, "Unknown event");

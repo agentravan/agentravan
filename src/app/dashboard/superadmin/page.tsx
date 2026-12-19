@@ -4,6 +4,7 @@ import * as React from "react";
 import { Ban, KeyRound, LogOut as Revoke, RefreshCw, ScrollText, ShieldCheck, UserPlus, Users } from "lucide-react";
 import { PageHeader } from "@/components/shared/Kpi";
 import { ParentRequestQueue } from "@/components/shared/ParentRequestQueue";
+import { PermissionMatrix } from "@/components/admin/PermissionMatrix";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardHeader, Empty, Input, Label, Mono, Select } from "@/components/ui/primitives";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/radix";
@@ -38,7 +39,7 @@ interface AuditEntry {
 export default function SuperAdminPage() {
   const { policy } = useSession();
   const [hash, setHash] = useHash("users");
-  const tab = ["users", "registrations", "audit", "policy"].includes(hash) ? hash : "users";
+  const tab = ["users", "registrations", "permissions", "audit", "policy"].includes(hash) ? hash : "users";
   return (
     <main>
       <PageHeader title="Super Admin" description="Accounts, access control and the security audit trail" />
@@ -49,6 +50,9 @@ export default function SuperAdminPage() {
           </TabsTrigger>
           <TabsTrigger value="registrations">
             <UserPlus /> Parent registrations
+          </TabsTrigger>
+          <TabsTrigger value="permissions">
+            <KeyRound /> Permissions
           </TabsTrigger>
           <TabsTrigger value="audit">
             <ScrollText /> Audit log
@@ -62,6 +66,9 @@ export default function SuperAdminPage() {
         </TabsContent>
         <TabsContent value="registrations" className="pt-4">
           <ParentRequestQueue />
+        </TabsContent>
+        <TabsContent value="permissions" className="pt-4">
+          <PermissionMatrix />
         </TabsContent>
         <TabsContent value="audit" className="pt-4">
           <AuditTab />
@@ -165,6 +172,11 @@ function UsersTab() {
               <option value="teacher">{ROLE_LABEL.teacher}</option>
               <option value="driver">{ROLE_LABEL.driver}</option>
               <option value="parent">{ROLE_LABEL.parent}</option>
+              <option value="frontoffice">{ROLE_LABEL.frontoffice}</option>
+              <option value="librarian">{ROLE_LABEL.librarian}</option>
+              <option value="student">{ROLE_LABEL.student}</option>
+              <option value="warden">{ROLE_LABEL.warden}</option>
+              <option value="hr">{ROLE_LABEL.hr}</option>
             </Select>
           </div>
           <div>
@@ -181,7 +193,7 @@ function UsersTab() {
               <Input id="u-mobile" name="mobile" required inputMode="numeric" className="font-mono" />
             </div>
           </div>
-          {role === "parent" ? (
+          {role === "parent" || role === "student" ? (
             <div>
               <Label htmlFor="u-student">Linked admission no.</Label>
               <Input id="u-student" name="studentId" required className="font-mono uppercase" placeholder="SVN/2019/0412" />

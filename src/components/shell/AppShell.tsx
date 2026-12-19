@@ -13,6 +13,7 @@ import { PANEL_ACCESS, ROLE_LABEL, type AppRole } from "@/lib/security/rbac";
 import { cn, formatTime, initials } from "@/lib/utils";
 import { CampusBackdrop } from "./CampusBackdrop";
 import { NAV } from "./nav";
+import { usePerms } from "@/components/shared/usePerms";
 import { useHash } from "./useHash";
 
 const PANEL_NAME: Record<string, string> = {
@@ -22,6 +23,11 @@ const PANEL_NAME: Record<string, string> = {
   "/dashboard/teacher": "Teacher",
   "/dashboard/driver": "Driver",
   "/dashboard/parent": "Parent",
+  "/dashboard/frontoffice": "Front Office",
+  "/dashboard/library": "Library",
+  "/dashboard/student": "Student",
+  "/dashboard/hostel": "Hostel",
+  "/dashboard/hr": "HR & Payroll",
 };
 
 function roleOfPath(pathname: string): AppRole | null {
@@ -32,6 +38,11 @@ function roleOfPath(pathname: string): AppRole | null {
     "/dashboard/teacher": "teacher",
     "/dashboard/driver": "driver",
     "/dashboard/parent": "parent",
+    "/dashboard/frontoffice": "frontoffice",
+    "/dashboard/library": "librarian",
+    "/dashboard/student": "student",
+    "/dashboard/hostel": "warden",
+    "/dashboard/hr": "hr",
   };
   const k = Object.keys(map).find((p) => pathname.startsWith(p));
   return k ? map[k]! : null;
@@ -54,7 +65,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   React.useEffect(() => setOpen(false), [pathname, hash]);
 
   const panelRole = roleOfPath(pathname) ?? user.role;
-  const nav = NAV[panelRole];
+  const { can } = usePerms();
+  const nav = { ...NAV[panelRole], items: NAV[panelRole].items.filter((i) => !i.module || can(i.module)) };
   const panels = PANEL_ACCESS.filter((p) => p.roles.includes(user.role));
   const student = user.studentId ? studentMap.get(user.studentId) : undefined;
 
@@ -69,7 +81,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ? `Principal • ${SCHOOL.name}`
             : user.role === "admin"
               ? "School Admin • Administrative Portal"
-              : `Super Admin • viewing ${PANEL_NAME[Object.keys(PANEL_NAME).find((p) => pathname.startsWith(p)) ?? ""] ?? "workspace"}`;
+              : user.role === "student" && student
+                ? `Student Portal • Class ${classLabel(student.classLevel, student.section)}, Roll No. ${String(student.roll).padStart(2, "0")}`
+                : user.role !== "superadmin"
+                  ? `${ROLE_LABEL[user.role]} • ${SCHOOL.name}`
+                  : `Super Admin • viewing ${PANEL_NAME[Object.keys(PANEL_NAME).find((p) => pathname.startsWith(p)) ?? ""] ?? "workspace"}`;
 
   const sidebar = (
     <aside className="flex h-full w-[260px] flex-col rounded-2xl border border-white/10 bg-[#0B1324]/70 p-3 shadow-2xl backdrop-blur-xl">
@@ -265,6 +281,11 @@ const DEMO_ROLES: { role: AppRole; label: string }[] = [
   { role: "teacher", label: "Teacher" },
   { role: "driver", label: "Driver" },
   { role: "parent", label: "Parent" },
+  { role: "frontoffice", label: "Front Office" },
+  { role: "librarian", label: "Librarian" },
+  { role: "student", label: "Student" },
+  { role: "warden", label: "Hostel Warden" },
+  { role: "hr", label: "HR & Payroll" },
 ];
 
 /** Showcase only: signs in as another seeded demo account (the server checks it is a demo link). */

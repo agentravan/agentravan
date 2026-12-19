@@ -22,6 +22,11 @@ const DEMO_LOGINS: { role: string; id: string }[] = [
   { role: "Teacher (Class 8-B)", id: "svn.teacher8b" },
   { role: "Bus Driver (Bus 4)", id: "svn.driver4" },
   { role: "Parent", id: "PAR-SVN-0412" },
+  { role: "Front Office / Reception", id: "svn.frontdesk" },
+  { role: "Librarian", id: "svn.library" },
+  { role: "Student (Class 8-B)", id: "STU-SVN-0412" },
+  { role: "Hostel Warden", id: "svn.warden" },
+  { role: "HR & Payroll", id: "svn.hr" },
 ];
 const SHOW_DEMO_LOGINS = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 type Done = { next: "done"; home: string };

@@ -1,5 +1,6 @@
 import { getSeed } from "@/data/mockSchoolData";
 import { audit } from "@/server/audit";
+import { requirePerm } from "@/server/permissions";
 import { HttpError, clientIp, json, readJson, requireSession, route, str } from "@/server/http";
 import { hit } from "@/server/rateLimit";
 import { buildPayload, sampleStudentPayload, sendToPabbly } from "@/server/pabbly";
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
  */
 export const POST = route(async (req: Request) => {
   const { user } = await requireSession(["admin", "superadmin", "trustee"]);
+  await requirePerm(user.role, "automations", "create");
   const b = await readJson<{ mode?: unknown; items?: unknown }>(req, 16 * 1024);
   const mode = str(b.mode, 10);
   if (mode !== "message" && mode !== "voice") throw new HttpError(422, "Choose message or voice");
