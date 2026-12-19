@@ -218,6 +218,7 @@ OTP providers are set with `OTP_PROVIDER`:
 - **Glass workspace:** `components/shell/AppShell.tsx` puts `theme-glass` on `<body>`. Colours are CSS variables (`globals.css`), so light cards turn into dark glass without per-page edits. The sidebar items are hash links (`#attendance`, `#safety`…) handled by `useHash`.
 - **Driver panel:** route progress, manifest (manual / RFID boarding), SOS and breakdown alerts. Alerts appear on the Principal and Admin panels and the bus position on the Parent panel **when they share the same browser** (demo store is `localStorage`).
 - **Admin onboarding:** an Admin may create `teacher` and `driver` accounts only (`POST /api/users`). Everything else is Super Admin.
+- **AI calling demo** (Admin › Automations › Test AI calling): "Talk to AI in browser" uses the browser's own speech recognition and voice (no server, nothing stored); "Start test call" sends `voice_call_reminder` to Pabbly, which calls Bolna (`api.bolna.ai/call`, agent "VidyaFlow AI Caller"). On Bolna's trial, only numbers verified once by SMS OTP can be called.
 - **Pabbly automations** (Admin › Automations): per-event webhook URLs stored on the server (`integrations:pabbly`), only `https://*.pabbly.com` accepted (SSRF guard), test ping, and fee-recovery batches (WhatsApp/SMS or AI voice call). In DEMO_MODE every phone number in a payload is replaced by `OTP_REDIRECT_TO`.
 - **Showcase mode** (`SHOWCASE_MODE=true` **and** `DEMO_MODE=true`) exists only for a public demo link with no SMS provider:
   - demo accounts are seeded **active** with the shared `SHOWCASE_PASSWORD_HASH` (password never in code);
@@ -237,6 +238,7 @@ OTP providers are set with `OTP_PROVIDER`:
   - The root layout reads `headers()`, so every page renders dynamically and receives the nonce.
 - **Other headers (in `next.config.mjs`):**
   - HSTS (2 years, preload), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`.
+  - `Permissions-Policy` allows `microphone=(self)` only, for the in-browser AI call demo (Admin › Automations). Camera, geolocation and payment stay off.
   - `Referrer-Policy: strict-origin-when-cross-origin`, COOP and CORP set to same-origin, and a restrictive `Permissions-Policy`.
   - `Cache-Control: no-store` on `/api/*`.
 - **CSRF:**

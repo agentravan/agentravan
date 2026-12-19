@@ -161,3 +161,71 @@ export function replies(purpose: CallPurpose, lang: CallLang): Reply[] {
 
 /** Speech voice language for the browser preview. Hinglish reads best with an Indian English voice. */
 export const SPEECH_LANG: Record<CallLang, string> = { hinglish: "en-IN", hindi: "hi-IN", english: "en-IN" };
+
+/* ------------------------------------------------------------------ */
+/* Live voice demo: what the parent said -> intent -> the AI's answer   */
+/* ------------------------------------------------------------------ */
+
+export type Intent = "yes" | "later" | "paid" | "human" | "busy" | "wrong" | "bye" | "other";
+
+const KEYWORDS: [Intent, RegExp][] = [
+  ["wrong", /(wrong number|galat number|गलत नंबर|kaun|कौन)/i],
+  ["paid", /(already paid|pay kar diya|de diya|jama kar|bhar diya|kar diya hai|दे दिया|जमा कर|भर दिया|कर दिया)/i],
+  ["human", /(insaan|human|person|office|principal|teacher se|baat karwa|manager|इंसान|व्यक्ति|ऑफिस|बात करवा)/i],
+  ["busy", /(busy|meeting|drive|driving|baad mein call|later call|call back|व्यस्त|बाद में कॉल)/i],
+  ["later", /(baad|time chahiye|abhi nahi|paise nahi|next week|agle|kisht|installment|instalment|later|बाद|समय|अभी नहीं|पैसे नहीं|किश्त)/i],
+  ["bye", /(bye|bas itna|that's all|thats all|nothing else|aur kuch nahi|बस|और कुछ नहीं|अलविदा)/i],
+  ["yes", /(haan|haa|ha ji|ok|okay|theek|thik|zaroor|jarur|kar dunga|kar denge|kar dungi|aa jaunga|aayenge|yes|sure|done|sahi|हाँ|हां|ठीक|ज़रूर|जरूर|कर दूँगा|कर देंगे|आ जाऊँगा|आएंगे)/i],
+];
+
+export function detectIntent(text: string): Intent {
+  for (const [intent, re] of KEYWORDS) if (re.test(text)) return intent;
+  return "other";
+}
+
+const LIVE_AI: Record<Intent, Record<CallLang, string>> = {
+  yes: AI.yes,
+  later: AI.later,
+  human: AI.human,
+  paid: {
+    hinglish: "Oh, dhanyavaad! Kripya payment ki receipt ya UPI screenshot WhatsApp par bhej dijiye, office check karke record update kar dega. Aur kuch madad chahiye?",
+    hindi: "धन्यवाद! कृपया भुगतान की रसीद व्हाट्सऐप पर भेज दीजिए, कार्यालय जाँच कर रिकॉर्ड ठीक कर देगा। और कुछ सहायता चाहिए?",
+    english: "Thank you! Please share the payment receipt on WhatsApp and the office will update the record. Anything else I can help with?",
+  },
+  busy: {
+    hinglish: "Koi baat nahi ji. Aapko kis time call karun, shaam 6 baje theek rahega?",
+    hindi: "कोई बात नहीं जी। आपको किस समय कॉल करूँ, शाम 6 बजे ठीक रहेगा?",
+    english: "No problem. What time should I call back, would 6 PM work?",
+  },
+  wrong: {
+    hinglish: "Maaf kijiye, shayad galat number lag gaya. Aapka din shubh ho.",
+    hindi: "क्षमा कीजिए, शायद गलत नंबर लग गया। आपका दिन शुभ हो।",
+    english: "Sorry, this seems to be the wrong number. Have a good day.",
+  },
+  bye: {
+    hinglish: "Bahut dhanyavaad ji, aapka samay dene ke liye. Namaste!",
+    hindi: "आपका समय देने के लिए बहुत धन्यवाद। नमस्ते!",
+    english: "Thank you so much for your time. Goodbye!",
+  },
+  other: {
+    hinglish: "Ji, maine note kar liya. Iska detail school office aaj aapko call karke bata dega. Kya aap is hafte payment ya visit kar payenge?",
+    hindi: "जी, मैंने नोट कर लिया। इसका विवरण विद्यालय कार्यालय आज आपको फ़ोन करके बता देगा। क्या आप इस सप्ताह कर पाएँगे?",
+    english: "Noted. The school office will call you today with the details. Will you be able to do it this week?",
+  },
+};
+
+const LIVE_OUTCOME: Record<Exclude<Intent, "yes">, string> = {
+  later: "Needs more time • follow-up call scheduled in 3 days",
+  paid: "Says already paid • asked for receipt on WhatsApp, accounts to verify",
+  human: "Asked for a person • office callback requested",
+  busy: "Busy • callback requested for 6 PM",
+  wrong: "Wrong number • marked for correction",
+  bye: "Call closed politely",
+  other: "Question noted • office to call back today",
+};
+
+/** The AI's reply to one thing the parent said, whether the call should end, and the logged outcome. */
+export function liveReply(purpose: CallPurpose, lang: CallLang, intent: Intent): { ai: string; end: boolean; outcome: string } {
+  const end = intent === "yes" || intent === "wrong" || intent === "bye" || intent === "human" || intent === "later";
+  return { ai: LIVE_AI[intent][lang], end, outcome: intent === "yes" ? YES_OUTCOME[purpose] : LIVE_OUTCOME[intent] };
+}

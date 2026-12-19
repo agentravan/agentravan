@@ -115,10 +115,15 @@ export function AiCallTester({ connected }: { connected: boolean }) {
             </div>
           </div>
           <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 p-3">
-            <p className="text-[12.5px] text-sky-100">Show the AI call to a school right here: a phone-style call plays in this browser with the voice speaking the script. Free, works any time, no phone line needed.</p>
+            <p className="text-[12.5px] text-sky-100">
+              Talk to the AI right here: a phone-style call opens, the AI speaks the script, and you answer with your voice (allow the microphone). Works best in Chrome or Edge on a laptop.
+            </p>
             <Button className="mt-2" variant="secondary" disabled={script.trim().length < 20} onClick={() => setPreview(true)}>
-              <MonitorPlay /> Preview call in browser
+              <MonitorPlay /> Talk to AI in browser
             </Button>
+            <p className="mt-2 border-t border-sky-300/20 pt-2 text-[11.5px] text-sky-100/90">
+              This browser call is free. Want the AI to call your own phone? Because this demo runs on a free trial, your number gets a one-time OTP to verify it first. After that, the AI can call it any time.
+            </p>
           </div>
           <div>
             <Label htmlFor="call-phone">Or ring a real phone (needs a calling tool in Pabbly)</Label>
