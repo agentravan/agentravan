@@ -21,7 +21,11 @@ export const POST = route(async (req: Request) => {
 
   const purpose = str(b.purpose, 30);
   const language = str(b.language, 10);
-  const script = str(b.script, 1500);
+  // Pabbly places the script inside a JSON body, so keep it to one line with no quotes or backslashes.
+  const script = str(b.script, 1500)
+    .replace(/[\\"]/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
   const phone = str(b.phone, 15).replace(/\D/g, "").slice(-10);
   const studentId = str(b.studentId, 20);
   if (!CALL_PURPOSES.some((p) => p.key === purpose)) throw new HttpError(422, "Choose what the call is about");
